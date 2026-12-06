@@ -8,7 +8,7 @@ header,main,footer {max-width:1248px;margin:auto;padding:24px 32px}
 header {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:20px;border-bottom:1px solid var(--border)}
 header strong {font:500 22px Space,sans-serif}
 header .brand {display:flex;align-items:center;gap:12px;text-decoration:none;color:inherit}
-header .brand img {background:#f4f0e8;border-radius:6px}
+header .brand img {background:#ffffff;border-radius:6px}
 h1,h2,h3 {font-family:Space,sans-serif;line-height:1.15;letter-spacing:-.025em;font-weight:500;text-wrap:balance}
 h1 {font-size:clamp(2.5rem,4vw,3.5rem);max-width:22ch;margin:0 0 20px}
 h2 {font-size:1.7rem;margin:0 0 12px}
