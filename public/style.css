@@ -76,3 +76,27 @@ footer {border-top:1px solid var(--border);font-size:13px;color:var(--muted)}
 .skip:focus {top:10px;background:var(--field);padding:12px;z-index:2}
 @media(max-width:900px) {.intro {gap:32px;grid-template-columns:minmax(0,1fr) 200px}.section-heading {display:block}.section-heading .actions {max-width:none;flex:none;margin-top:18px}.section-heading .actions button {flex:initial}.selection-layout,.file-layout {gap:32px}}
 @media(max-width:640px) {header,main,footer {padding:20px}.intro {grid-template-columns:minmax(0,1fr) 100px;gap:20px;padding:16px 0 28px;align-items:start}.intro>div {display:contents}h1 {font-size:2.35rem;grid-column:1;margin-bottom:4px}.intro-art {grid-column:2;grid-row:1;border-radius:12px}.lede,.demo-note,.steps {grid-column:1/-1}.lede {font-size:18px;margin:0}.demo-note {margin:0}.steps {gap:8px 24px;margin:0}.selection-layout,.file-layout,.boundaries {grid-template-columns:1fr;gap:28px}.work-section,.profile-section,.rules {padding:28px 0}.restore-panel {padding:0;border-left:0;border-top:1px solid var(--border)}.empty {min-height:100px}#selection-help {min-height:0}.section-heading .actions button {flex:1}.boundaries {gap:20px}.feedback {min-height:4.8em}pre {height:260px}}
+
+.vault-intro-controls{display:flex;align-items:center;flex-wrap:wrap;gap:8px 20px;margin:24px 0 0}
+.vault-intro-controls .steps{margin:0}
+.vault-intro-controls [aria-pressed=true]{border-color:var(--foreground);box-shadow:inset 0 0 0 1px var(--foreground)}
+.vault-opening-actions,.vault-disclosure-actions{border:1px solid var(--control);border-radius:12px;padding:10px 12px;background:var(--surface)}
+.vault-disclosure-actions{margin:12px 0 8px}
+.vault-disclosure-actions .inline{margin:0 0 8px;min-height:44px;align-items:center;cursor:pointer}
+#file-feedback:focus,#share-feedback:focus{outline:3px solid var(--focus);outline-offset:3px}
+@supports ((backdrop-filter:blur(12px)) or (-webkit-backdrop-filter:blur(12px))){
+  @media(prefers-reduced-transparency:no-preference) and (prefers-contrast:no-preference) and (forced-colors:none){
+    :root:not([data-vault-solid]) .vault-opening-actions{
+      background:color-mix(in srgb,var(--surface) 92%,transparent);
+      -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)
+    }
+  }
+}
+@media(max-width:640px){
+  .vault-intro-controls{grid-column:1/-1;margin:0}
+  .selection-layout,.file-layout,.boundaries{grid-template-columns:minmax(0,1fr)}
+}
+@media(forced-colors:active){
+  .vault-intro-controls [aria-pressed=true]{border:2px solid Highlight}
+  #file-feedback:focus,#share-feedback:focus{outline-color:Highlight}
+}
