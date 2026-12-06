@@ -138,11 +138,14 @@
           <h1 id="intro-title">Try a memory<br>you can carry.</h1>
           <p class="lede">Mira is an invented museum maker. Her profile holds fictional memories, a voice and her boundaries — the kind of context an assistant could carry for you.</p>
           <p class="demo-note">Fictional example only. Please don’t enter personal information or reuse a real password.</p>
-          <ol class="steps" aria-label="Try the example">
-            <li><a href="#open-example">Open the example profile</a></li>
-            <li><a href="#choose-memories">Approve the exact text to share</a></li>
-            <li><a href="#save-file">Download the encrypted file</a></li>
-          </ol>
+          <div class="vault-intro-controls">
+            <ol class="steps" aria-label="Try the example">
+              <li><a href="#open-example">Open the example profile</a></li>
+              <li><a href="#choose-memories">Approve the exact text to share</a></li>
+              <li><a href="#save-file">Download the encrypted file</a></li>
+            </ol>
+            <button type="button" class="secondary" data-vault-solid aria-pressed="false" hidden>Solid</button>
+          </div>
         </div>
         <img class="intro-art" src="/brand/carry-forward-art-v4-960.webp" srcset="/brand/carry-forward-art-v4-480.webp 480w, /brand/carry-forward-art-v4-960.webp 960w" sizes="(max-width: 640px) 100px, 240px" width="960" height="960" alt="An original animated-style illustration of a courier carrying a glowing memory core between a bulky mainframe and a slim handheld, joined by a continuous signal ribbon." fetchpriority="high">
       </section>
@@ -150,7 +153,7 @@
       <section class="profile-section" id="open-example" aria-labelledby="profile-title">
         <div class="section-heading">
           <div><h2 id="profile-title">Start with Mira.</h2><p id="identity">Open the example to read Mira’s fictional memories.</p></div>
-          <div class="actions"><button id="fixture" disabled>Open Mira’s example</button><button id="lock" class="secondary" disabled>Close this profile</button></div>
+          <div class="actions vault-opening-actions"><button id="fixture" disabled>Open Mira’s example</button><button id="lock" class="secondary" disabled>Close this profile</button></div>
         </div>
         <p id="message" class="feedback" role="status" aria-live="polite">The example stays in this browser. You choose what leaves it.</p>
         <details id="perspective-details"><summary>Other fictional perspectives</summary><div id="perspectives"><p>Open the example to read the teacher, visitor and archivist’s views.</p></div></details>
@@ -174,10 +177,12 @@
             <h3 id="selection-count">No memories selected</h3>
             <p id="selection-help" class="small">The exact text you approve appears here.</p>
             <pre id="disclosure-preview" tabindex="0" aria-label="Exact clipboard text">Your selection will appear here.</pre>
-            <label class="inline"><input id="consent" type="checkbox" disabled> I’ve reviewed this selection.</label>
-            <button id="copy" disabled>Copy selected memories</button>
+            <div class="vault-disclosure-actions">
+              <label class="inline"><input id="consent" type="checkbox" disabled> I’ve reviewed this selection.</label>
+              <button id="copy" disabled>Copy selected memories</button>
+            </div>
             <p class="small"><a href="#passphrase">Set a passphrase to download this selection</a>.</p>
-            <p id="share-feedback" class="feedback small">The encrypted file and passphrase are never included.</p>
+            <p id="share-feedback" class="feedback small" tabindex="-1">The encrypted file and passphrase are never included.</p>
           </div>
         </div>
       </section>
@@ -197,13 +202,13 @@
           </div>
           <div class="restore-panel">
             <h3>Already have a saved file?</h3>
-            <p class="small">Choose the encrypted JSON download, then enter its original passphrase in the field beside it.</p>
+            <p class="small">Choose your encrypted download and <a href="#passphrase">enter its original passphrase</a>.</p>
             <label for="import">Open an encrypted example file</label><input id="import" type="file" accept="application/json,.json" disabled>
-            <div class="actions"><button id="unlock" class="secondary" disabled>Reopen encrypted profile</button><button id="forget" class="secondary" disabled>Remove saved copy</button></div>
+            <div class="actions"><button id="unlock" class="secondary" aria-describedby="file-feedback" disabled>Reopen encrypted profile</button><button id="forget" class="secondary" disabled>Remove saved copy</button></div>
             <p class="small">Removing the saved copy leaves downloaded files and the open profile alone. Close the profile separately to clear this view.</p>
           </div>
         </div>
-        <p id="file-feedback" class="feedback">Try downloading, closing the profile and reopening your file with the same passphrase.</p>
+        <p id="file-feedback" class="feedback" tabindex="-1">Try downloading, closing the profile and reopening your file with the same passphrase.</p>
         <details class="checkpoint-details"><summary>Keep a note for next time</summary>
           <p class="small">Add an invented update to Mira’s profile. Notes are included when you download the whole profile.</p>
           <label for="checkpoint">Fictional update</label><textarea id="checkpoint" maxlength="2000" placeholder="For example: Mira will try larger captions in her museum exhibit." disabled></textarea>

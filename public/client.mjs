@@ -80,6 +80,10 @@ input("passphrase").oninput = syncControls;
 textarea("checkpoint").oninput = syncControls;
 input("consent").onchange = syncControls;
 function render() {
+    const perspectives = $("perspective-details");
+    perspectives.hidden = current !== null && current.perspectives.length === 0;
+    if (perspectives.hidden)
+        perspectives.open = false;
     for (const id of ["memories", "perspectives", "checkpoints"])
         $(id).replaceChildren();
     $("profile-title").textContent = current?.profile.name ?? "Start with Mira.";
@@ -144,6 +148,8 @@ async function bounded(action, scope = "file") {
     }
     catch (e) {
         showMessage(e, scope);
+        if (document.activeElement === document.body)
+            $(scope + "-feedback").focus();
     }
     finally {
         busy = false;
@@ -163,6 +169,7 @@ button("lock").onclick = () => {
     textarea("checkpoint").value = "";
     render();
     showMessage("The profile is closed and this view is cleared. Your encrypted file can be reopened below. Browser memory erasure cannot be guaranteed.");
+    button("fixture").focus();
 };
 function downloadEncrypted(value, filename) {
     const blob = new Blob([JSON.stringify(value, null, 2)], {
