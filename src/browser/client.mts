@@ -5,6 +5,7 @@ import {
   decryptDocument,
   disclosure,
   reviewedCheckpoint,
+  selectedDocument,
 } from "./vault.mjs";
 import type { FictionalDocument } from "./vault.mjs";
 type Scope = "file" | "share";
@@ -57,8 +58,10 @@ function syncControls() {
   button("encrypt").disabled = busy || !current || phrase.length < 16;
   button("forget").disabled = busy || !savedCopy;
   input("consent").disabled = busy || !current || !count;
-  button("copy").disabled =
-    busy || !current || !count || !input("consent").checked;
+  const approved = Boolean(current && count && input("consent").checked);
+  button("copy").disabled = busy || !approved;
+  button("encrypt-selection").disabled =
+    busy || !approved || phrase.length < 16;
   textarea("checkpoint").disabled = busy || !current;
   button("checkpoint-save").disabled =
     busy || !current || !textarea("checkpoint").value.trim();
@@ -73,7 +76,7 @@ function preview() {
     ? `${ids.length} ${ids.length === 1 ? "memory" : "memories"} selected`
     : "No memories selected";
   $("selection-help").textContent = ids.length
-    ? "This is the complete text that will go to your clipboard."
+    ? "Review the memories and profile details for your handoff."
     : "The exact text you approve appears here.";
   $("disclosure-preview").textContent =
     current && ids.length
@@ -92,9 +95,10 @@ function render() {
   for (const id of ["memories", "perspectives", "checkpoints"])
     $(id).replaceChildren();
   $("profile-title").textContent = current?.profile.name ?? "Start with Mira.";
-  $("identity").textContent =
-    current?.profile.identity ??
-    "Open the example to read three invented memories. Nothing is shared automatically.";
+  $("identity").textContent = current
+    ? current.profile.identity ||
+      "This file contains a selection from Mira’s profile."
+    : "Open the example to read Mira’s fictional memories.";
   if (!current) {
     const empty = document.createElement("p");
     empty.className = "empty";
@@ -180,20 +184,23 @@ button("lock").onclick = () => {
     "The profile is closed and this view is cleared. Your encrypted file can be reopened below. Browser memory erasure cannot be guaranteed.",
   );
 };
+function downloadEncrypted(value: unknown, filename: string) {
+  const blob = new Blob([JSON.stringify(value, null, 2)], {
+    type: "application/json",
+  });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  link.click();
+  URL.revokeObjectURL(url);
+  input("passphrase").value = "";
+}
 button("encrypt").onclick = () =>
   bounded(async () => {
     if (!current) throw new Error("Open Mira’s example first.");
     envelope = await encryptDocument(current, input("passphrase").value);
-    const blob = new Blob([JSON.stringify(envelope, null, 2)], {
-        type: "application/json",
-      }),
-      url = URL.createObjectURL(blob),
-      a = document.createElement("a");
-    a.href = url;
-    a.download = "carry-forward.state.enc.json";
-    a.click();
-    URL.revokeObjectURL(url);
-    input("passphrase").value = "";
+    downloadEncrypted(envelope, "carry-forward.state.enc.json");
     if (input("remember").checked) {
       try {
         localStorage.setItem(key, JSON.stringify(envelope));
@@ -208,6 +215,19 @@ button("encrypt").onclick = () =>
     }
     showMessage(
       "Encrypted file downloaded. Keep the passphrase separately. Close the profile, then try reopening your file.",
+      "file",
+    );
+  });
+button("encrypt-selection").onclick = () =>
+  bounded(async () => {
+    if (!current || !input("consent").checked)
+      throw new Error("Review and approve your selection first.");
+    const document = selectedDocument(current, selected());
+    const exported = await encryptDocument(document, input("passphrase").value);
+    downloadEncrypted(exported, "carry-forward.selection.enc.json");
+    input("consent").checked = false;
+    showMessage(
+      "Encrypted selection downloaded. Reopen it below with the same passphrase.",
       "file",
     );
   });
