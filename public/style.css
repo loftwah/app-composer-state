@@ -34,7 +34,10 @@ a:hover {color:var(--foreground)}
 .selection-layout {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:48px;margin-top:28px}
 .selection-layout>div,.file-layout>div {min-width:0}
 .memory {display:flex;align-items:flex-start;gap:14px;border-top:1px solid var(--border);padding:20px 0;margin:0;cursor:pointer;font-size:16px}
-.memory p {margin:6px 0 8px}
+.memory p {margin:6px 0 8px;overflow-wrap:anywhere}
+.workshop-diagram {margin:0 0 20px}
+.workshop-diagram img {display:block;width:100%;height:auto;border:1px solid var(--border);border-radius:8px}
+.workshop-diagram figcaption {margin-top:8px;font-size:14px;color:var(--muted)}
 .memory strong {font-weight:600}
 .memory small {font-size:13px}
 .memory input,.inline input {width:20px;height:20px;flex:none;margin:3px 0;accent-color:var(--accent)}
