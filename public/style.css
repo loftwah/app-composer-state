@@ -5,7 +5,7 @@
 html {scroll-padding-top:24px}
 body {margin:0;background:var(--background);color:var(--foreground);font:16px/1.6 system-ui}
 header,main,footer {max-width:1248px;margin:auto;padding:24px 32px}
-header {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:20px;border-bottom:1px solid var(--border)}
+header {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:20px;}
 header strong {font:500 22px Space,sans-serif}
 header .brand {display:flex;align-items:center;gap:12px;text-decoration:none;color:inherit}
 header .brand img {background:#ffffff;border-radius:6px}
@@ -25,7 +25,7 @@ a:hover {color:var(--foreground)}
 .demo-note,.small,small {font-size:14px;color:var(--muted)}
 .steps {display:flex;flex-wrap:wrap;gap:8px 28px;padding-left:20px;margin:24px 0 0;font-size:14px}
 .steps li {padding-left:2px}
-.profile-section,.work-section {padding:32px 0;border-top:1px solid var(--border)}
+.profile-section,.work-section {padding:32px 0;}
 .section-heading {display:flex;justify-content:space-between;align-items:flex-start;gap:32px}
 .section-heading>div:first-child {max-width:66ch}
 .section-heading .actions {flex:none;max-width:340px}
@@ -33,7 +33,7 @@ a:hover {color:var(--foreground)}
 .feedback {min-height:3.2em;padding:12px 16px;background:var(--surface);border-radius:8px;font-size:14px;margin:20px 0 0;max-width:none;overflow-wrap:anywhere}
 .selection-layout {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:48px;margin-top:28px}
 .selection-layout>div,.file-layout>div {min-width:0}
-.memory {display:flex;align-items:flex-start;gap:14px;border-top:1px solid var(--border);padding:20px 0;margin:0;cursor:pointer;font-size:16px}
+.memory {display:flex;align-items:flex-start;gap:14px;padding:20px 0;margin:0;cursor:pointer;font-size:16px}
 .memory p {margin:6px 0 8px;overflow-wrap:anywhere}
 .workshop-diagram {margin:0 0 20px}
 .workshop-diagram img {display:block;width:100%;height:auto;border:1px solid var(--border);border-radius:8px}
@@ -66,16 +66,16 @@ summary {cursor:pointer;padding:16px 0;font-weight:600;font-size:14px}
 #perspective-details {margin-top:16px}
 details p {font-size:14px}
 .checkpoint-details {margin-top:24px}
-.rules {padding:32px 0;border-top:1px solid var(--border)}
+.rules {padding:32px 0;}
 .boundaries {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px;margin:24px 0}
 dt {font-weight:600;font-size:14px;margin-bottom:8px}
 dd {margin:0;font-size:14px;color:var(--muted)}
-footer {border-top:1px solid var(--border);font-size:13px;color:var(--muted)}
+footer {font-size:13px;color:var(--muted)}
 :focus-visible {outline:3px solid var(--focus);outline-offset:3px}
 .skip {position:absolute;top:-100px}
 .skip:focus {top:10px;background:var(--field);padding:12px;z-index:2}
 @media(max-width:900px) {.intro {gap:32px;grid-template-columns:minmax(0,1fr) 200px}.section-heading {display:block}.section-heading .actions {max-width:none;flex:none;margin-top:18px}.section-heading .actions button {flex:initial}.selection-layout,.file-layout {gap:32px}}
-@media(max-width:640px) {header,main,footer {padding:20px}.intro {grid-template-columns:minmax(0,1fr) 100px;gap:20px;padding:16px 0 28px;align-items:start}.intro>div {display:contents}h1 {font-size:2.35rem;grid-column:1;margin-bottom:4px}.intro-art {grid-column:2;grid-row:1;border-radius:12px}.lede,.demo-note,.steps {grid-column:1/-1}.lede {font-size:18px;margin:0}.demo-note {margin:0}.steps {gap:8px 24px;margin:0}.selection-layout,.file-layout,.boundaries {grid-template-columns:1fr;gap:28px}.work-section,.profile-section,.rules {padding:28px 0}.restore-panel {padding:0;border-left:0;border-top:1px solid var(--border)}.empty {min-height:100px}#selection-help {min-height:0}.section-heading .actions button {flex:1}.boundaries {gap:20px}.feedback {min-height:4.8em}pre {height:260px}}
+@media(max-width:640px) {header,main,footer {padding:20px}.intro {grid-template-columns:minmax(0,1fr) 100px;gap:20px;padding:16px 0 28px;align-items:start}.intro>div {display:contents}h1 {font-size:2.35rem;grid-column:1;margin-bottom:4px}.intro-art {grid-column:2;grid-row:1;border-radius:12px}.lede,.demo-note,.steps {grid-column:1/-1}.lede {font-size:18px;margin:0}.demo-note {margin:0}.steps {gap:8px 24px;margin:0}.selection-layout,.file-layout,.boundaries {grid-template-columns:1fr;gap:28px}.work-section,.profile-section,.rules {padding:28px 0}.restore-panel {padding:0;border-left:0;}.empty {min-height:100px}#selection-help {min-height:0}.section-heading .actions button {flex:1}.boundaries {gap:20px}.feedback {min-height:4.8em}pre {height:260px}}
 
 .vault-intro-controls{display:flex;align-items:center;flex-wrap:wrap;gap:8px 20px;margin:24px 0 0}
 .vault-intro-controls .steps{margin:0}
