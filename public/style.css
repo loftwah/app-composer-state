@@ -148,7 +148,7 @@ footer {font-size:13px;color:var(--muted)}
   }
 }
 
-@media screen and (forced-colors: none) and (prefers-contrast: no-preference) and (prefers-reduced-transparency: no-preference) {
+@media screen and (forced-colors: none) and (prefers-contrast: no-preference) {
   :root:not([data-vault-solid]) {
     --sky-base: #10101b;
     --wash: #282047;
