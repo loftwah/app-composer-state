@@ -195,3 +195,86 @@ footer {font-size:13px;color:var(--muted)}
   .intro { grid-template-columns: minmax(0, 1fr) clamp(66px, 21vw, 92px); }
   .intro h1 { font-size: clamp(1.8rem, 8.6vw, 2.35rem); }
 }
+
+@media screen {
+  main:has(.intro) { padding-top: 18px; }
+  :root:not([data-vault-solid]) .intro { gap: 22px; padding: clamp(16px,2.6vw,30px); }
+  .intro h1 { line-height: 1.04; margin-bottom: 12px; }
+  .intro .lede { line-height: 1.45; }
+  .intro .vault-intro-controls { gap: 10px; margin-top: 10px; }
+  .intro .steps { display: grid; gap: 3px; flex: 1; }
+  #open-example { min-width: 0; padding-block: 20px; }
+  #open-example .feedback { margin-top: 12px; }
+  #open-example #perspective-details { margin-top: 2px; }
+  #open-example .vault-opening-actions { max-width: none; gap: 8px; }
+  #choose-memories { padding-top: 14px; }
+  @media (min-width: 1020px) {
+    main:has(#open-example) { display: grid; grid-template-columns: minmax(0,1.65fr) minmax(350px,1fr); gap: 24px; align-items: start; }
+    main:has(#open-example) > :not(.intro,#open-example,noscript) { grid-column: 1/-1; }
+    :root:not([data-vault-solid]) .intro { grid-template-columns: minmax(0,1fr) 28%; }
+    .intro > div { display: contents; }
+    .intro h1 { grid-area: 1/1; font-size: clamp(42px,4.2vw,62px); margin: 0; }
+    .intro .intro-art { grid-area: 1/2; }
+    .intro :is(.vault-intro-controls,.demo-note,.lede) { grid-column: 1/-1; margin: 0; }
+    #open-example { padding: 24px; border-radius: 26px; background: var(--lens,var(--surface)); box-shadow: var(--rim), var(--float); }
+    #open-example .section-heading { display: block; }
+    #open-example h2 { font-size: 2rem; }
+    #open-example .vault-opening-actions { display: grid; grid-template-columns: minmax(0,1fr); }
+    #open-example .vault-opening-actions button { width: 100%; }
+  }
+  @media (max-width: 640px) {
+    :root:not([data-vault-solid]) .intro { gap: 12px; }
+    .intro .vault-intro-controls { margin: 0; }
+    .intro .lede { font-size: 16px; }
+    .intro .demo-note { line-height: 1.45; }
+    #open-example .section-heading .actions { margin-top: 12px; padding: 8px; }
+    #open-example .section-heading button { padding-inline: 8px; }
+    header.app-header { flex-wrap: nowrap; gap: 6px; padding-inline: 12px; }
+    header.app-header .brand { font-size: 17px; gap: 7px; }
+    header.app-header .brand strong { font-size: inherit; line-height: 1.2; }
+    header.app-header .app-tools { flex-shrink: 0; }
+  }
+}
+
+@media screen and (forced-colors: none) and (prefers-contrast: no-preference) and (prefers-reduced-transparency: no-preference) {
+  :root:not([data-vault-solid]) {
+    --prism: linear-gradient(102deg, #25fff6, #5a8fff 28%, #f86cff 54%, #c65bff 81%, #fff1bd);
+    --ribbon: radial-gradient(ellipse 94% 84% at 83% 110%, transparent 75%, #8e41ff33 87%, #ff9dda88 88%, transparent 88.6%),
+      radial-gradient(ellipse 79% 108% at -25% -55%, transparent 78%, #21ffe43d 92%, #adfffb88 92.6%, transparent 93%);
+  }
+  :root:not([data-vault-solid]) body {
+    background-image: var(--veil), var(--ribbon), var(--sky);
+    background-size: 100% clamp(58rem, 110vh, 100rem);
+    background-repeat: repeat-y;
+  }
+  :root:not([data-vault-solid]) :is(.intro) {
+    isolation: isolate;
+    position: relative;
+    background-image: var(--refraction);
+    box-shadow: var(--rim), var(--float), inset 0 0 35px #8e41ff33;
+  }
+  :root:not([data-vault-solid]) :is(.intro)::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    padding: 2px;
+    border-radius: inherit;
+    pointer-events: none;
+    background: var(--prism) 0 0 / 190% 100%;
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  }
+  :root:not([data-vault-solid]) :is(.intro-art) { box-shadow: 0 0 0 2px #ffffff96, -6px 7px 0 #05eff2, 7px 10px 0 #c65bff, 0 22px 34px -8px var(--drop); }
+  @media (prefers-reduced-motion: no-preference) {
+    :root:not([data-vault-solid]) :is(.intro)::before { animation: spectral-edge 2.4s cubic-bezier(.16,.82,.26,1) both; }
+    :root:not([data-vault-solid]) :is(.intro-art) {
+      transition: transform .5s cubic-bezier(.16,.85,.25,1.1), box-shadow .4s;
+    }
+    @media (hover:hover) {
+      :root:not([data-vault-solid]) :is(.intro):is(:hover,:focus-within) :is(.intro-art) {
+        transform: perspective(55rem) translateY(-5px) rotateY(-6deg) rotateZ(-1.5deg);
+        box-shadow: 0 0 0 2px #ffffffb3, -12px 12px 0 #00f5fd, 9px 15px 0 #c65bff, 0 24px 38px -6px var(--drop);
+      }
+    }
+  }
+  @keyframes spectral-edge { from { background-position: 0 0; } to { background-position: 100% 0; } }
+}
