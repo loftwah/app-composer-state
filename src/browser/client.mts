@@ -104,6 +104,8 @@ function syncControls() {
       : "Enter the file’s passphrase.";
   $("file-target").setAttribute("href", envelope ? "#passphrase" : "#import");
   button("copy").disabled = busy || !approved;
+  button("select-text").disabled = busy || !approved;
+  if (!approved) button("select-text").hidden = true;
   button("encrypt-selection").disabled =
     busy || !approved || phrase.length < 16;
   textarea("checkpoint").disabled = busy || !current;
@@ -196,7 +198,18 @@ $("memories").onchange = () => {
 };
 input("passphrase").oninput = syncControls;
 textarea("checkpoint").oninput = syncControls;
-input("consent").onchange = syncControls;
+input("consent").onchange = () => {
+  if (!input("consent").checked && !button("select-text").hidden) {
+    const selection = window.getSelection();
+    if (
+      selection?.anchorNode &&
+      $("disclosure-preview").contains(selection.anchorNode)
+    )
+      selection.removeAllRanges();
+    showMessage("Review the selection again before sharing.", "share");
+  }
+  syncControls();
+};
 button("clear-selection").onclick = () => {
   const checks = document.querySelectorAll<HTMLInputElement>("#memories input");
   for (const check of checks) check.checked = false;
@@ -301,8 +314,12 @@ button("lock").onclick = () => {
   current = null;
   resetInputs();
   render();
+  input("import").value = "";
   showMessage(
-    "The profile is closed and this view is cleared. Your encrypted file can be reopened below. Browser memory erasure cannot be guaranteed.",
+    envelope
+      ? "Profile closed. Enter the passphrase below to reopen the encrypted file. Browser memory erasure cannot be guaranteed."
+      : "Profile closed. Open the example again or choose an encrypted file. Browser memory erasure cannot be guaranteed.",
+    "file",
   );
   button("fixture").focus();
 };
@@ -421,15 +438,37 @@ button("copy").onclick = () =>
       throw new Error(
         "Select a memory and approve the exact text before copying.",
       );
-    await navigator.clipboard.writeText(
-      JSON.stringify(disclosure(current, selected()), null, 2),
-    );
+    const text = JSON.stringify(disclosure(current, selected()), null, 2);
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      button("select-text").hidden = false;
+      throw new Error(
+        "This browser couldn’t copy the selection. Choose Select reviewed text, then use your browser’s Copy command.",
+      );
+    }
     input("consent").checked = false;
     showMessage(
       "Selection copied. Paste it into an assistant if you want to share it. No passphrase, encrypted file or unselected memories are included.",
       "share",
     );
   }, "share");
+button("select-text").onclick = () => {
+  if (busy || !current || !input("consent").checked || !selected().length)
+    return;
+  const preview = $("disclosure-preview");
+  const selection = window.getSelection();
+  if (!selection) return;
+  preview.focus();
+  const range = document.createRange();
+  range.selectNodeContents(preview);
+  selection.removeAllRanges();
+  selection.addRange(range);
+  showMessage(
+    "Reviewed text selected. Use your browser’s Copy command.",
+    "share",
+  );
+};
 button("checkpoint-save").onclick = () => {
   try {
     if (!current) throw new Error("Open Mira’s example first.");

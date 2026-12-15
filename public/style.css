@@ -110,7 +110,7 @@ footer {font-size:13px;color:var(--muted)}
 
 @media screen {
   main:has(.intro) { padding-top: 18px; }
-  :root:not([data-vault-solid]) .intro { gap: 22px; padding: clamp(16px,2.6vw,30px); }
+  :root .intro { gap: 22px; padding: clamp(16px,2.6vw,30px); }
   .intro h1 { line-height: 1.04; margin-bottom: 12px; }
   .intro .lede { line-height: 1.45; }
   .intro .vault-intro-controls { gap: 10px; margin-top: 10px; }
@@ -123,7 +123,7 @@ footer {font-size:13px;color:var(--muted)}
   @media (min-width: 1020px) {
     main:has(#open-example) { display: grid; grid-template-columns: minmax(0,1.65fr) minmax(350px,1fr); gap: 24px; align-items: start; }
     main:has(#open-example) > :not(.intro,#open-example,noscript) { grid-column: 1/-1; }
-    :root:not([data-vault-solid]) .intro { grid-template-columns: minmax(0,1fr) 28%; }
+    :root .intro { grid-template-columns: minmax(0,1fr) 28%; }
     .intro > div { display: contents; }
     .intro h1 { grid-area: 1/1; font-size: clamp(42px,4.2vw,62px); margin: 0; }
     .intro .intro-art { grid-area: 1/2; }
@@ -135,7 +135,7 @@ footer {font-size:13px;color:var(--muted)}
     #open-example .vault-opening-actions button { width: 100%; }
   }
   @media (max-width: 640px) {
-    :root:not([data-vault-solid]) .intro { gap: 12px; }
+    :root .intro { gap: 12px; }
     .intro .vault-intro-controls { margin: 0; }
     .intro .lede { font-size: 16px; }
     .intro .demo-note { line-height: 1.45; }
@@ -149,7 +149,7 @@ footer {font-size:13px;color:var(--muted)}
 }
 
 @media screen and (forced-colors: none) and (prefers-contrast: no-preference) {
-  :root:not([data-vault-solid]) {
+  :root {
     --sky-base: #10101b;
     --wash: #282047;
     --highlight: #ceb5ff;
@@ -162,7 +162,7 @@ footer {font-size:13px;color:var(--muted)}
       --panel: white;
       --float: 0 16px 38px -18px #19274238;
     }
-    body {
+    &:not([data-vault-solid]) body {
       background-color: var(--sky-base);
       background-image:
         linear-gradient(transparent 40%, var(--sky-base) 99%),
@@ -187,7 +187,7 @@ footer {font-size:13px;color:var(--muted)}
     .steps li::marker { color: var(--highlight); font-weight: bold; }
     #open-example { padding: clamp(18px, 2.2vw, 32px); background: var(--panel); border-radius: 20px; box-shadow: var(--float); }
     #open-example .section-heading { display: block; }
-    #open-example .vault-opening-actions { margin-top: 18px; padding: 0; background: none; max-width: none; }
+    #open-example .vault-opening-actions { margin-top: 18px; max-width: none; }
     #open-example #lock:disabled { display: none; }
     #open-example #fixture { min-height: 48px; }
     #open-example .feedback { background: none; padding-inline: 0; min-height: 0; }
@@ -237,3 +237,28 @@ footer {font-size:13px;color:var(--muted)}
 .file-map a {display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--foreground);font-size:15px}
 .file-map strong {display:block;color:var(--accent);text-decoration:underline;text-underline-offset:3px}
 .file-map svg {width:42px;height:42px;flex:none;fill:none;stroke:var(--accent);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+
+/* Cover the entire profile while either dialog is open. */
+html #app-navigation::backdrop, html dialog.performance-view::backdrop {
+  background: var(--background);
+}
+@media (forced-colors: active) {
+  html #app-navigation::backdrop, html dialog.performance-view::backdrop {
+    background: Canvas;
+  }
+}
+#select-text { margin-block-start: 8px; }
+#disclosure-preview { user-select: text; -webkit-user-select: text; }
+.vault-disclosure-actions button { max-width: 100%; overflow-wrap: anywhere; }
+@media (max-width: 640px) {
+  #open-example .section-heading .vault-opening-actions button { flex: 1 1 100%; }
+}
+@media (max-width: 315px) {
+  header.app-header, .filter-row { flex-wrap: wrap; }
+  main { overflow-wrap: anywhere; padding-inline: 10px; }
+  main .intro { grid-template-columns: minmax(0, 1fr); }
+  main .intro-art { grid-area: auto; width: 72px; }
+  main :is(button, input, textarea) { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+  main .filter-row input { flex-basis: 100%; }
+}
