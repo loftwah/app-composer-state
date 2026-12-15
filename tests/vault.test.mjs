@@ -24,3 +24,14 @@ test('encrypted selection reopens only approved memories and disclosed profile d
   assert.equal(original.memories.length, 4);
   assert.throws(() => selectedDocument(original, []), /at least one memory/);
 });
+
+test('an unsupported version or failed unlock leaves the original fictional selection usable', async () => {
+  const selected = selectedDocument(fictional, ['m4']);
+  const sealed = await encryptDocument(selected, pass);
+  const saved = JSON.stringify(sealed);
+  await assert.rejects(decryptDocument({ ...sealed, version: 2 }, pass), /Unknown encrypted envelope/);
+  assert.throws(() => validateDocument({ ...selected, version: 2 }), /fictional version-1/);
+  await assert.rejects(decryptDocument(sealed, 'another-fictional-passphrase'), /Could not unlock/);
+  assert.equal(JSON.stringify(sealed), saved);
+  assert.deepEqual(await decryptDocument(sealed, pass), selected);
+});

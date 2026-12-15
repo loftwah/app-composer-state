@@ -27,3 +27,11 @@ The vault receives imported JSON as unknown, then validates the existing bounded
 ## Recovery
 
 To restore a prior release, revert the affected change on main, repeat the synthetic browser checks and run the reviewed release from clean pushed main. Confirm that `/build.json` reports the exact revision and `syntheticOnly: true`. Never use real records in a recovery check.
+
+## Check one fictional export
+
+Run `node --test tests/vault.test.mjs` while editing selection or recovery.
+The fixture selects one fictional memory, encrypts that subset and opens it
+again. The original must still open after a wrong passphrase or unsupported
+version. Keep the release checks and browser journey for publication. Never
+use a personal vault to reproduce an error.
