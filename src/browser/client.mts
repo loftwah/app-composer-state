@@ -73,6 +73,36 @@ function syncControls() {
   button("clear-selection").disabled = busy || !count;
   input("consent").disabled = busy || !current || !count;
   const approved = Boolean(current && count && input("consent").checked);
+  $("file-map").hidden = false;
+  $("selection-target").setAttribute(
+    "href",
+    !current ? "#fixture" : count ? "#selection-count" : "#choose-memories",
+  );
+  $("profile-target").setAttribute(
+    "href",
+    current ? "#passphrase" : "#fixture",
+  );
+  $("selection-state").textContent = !count
+    ? "Choose memories to share."
+    : count +
+      " of " +
+      current?.memories.length +
+      (approved
+        ? " reviewed. Notes stay out."
+        : " selected. Review before sharing.");
+  $("profile-state").textContent = current
+    ? current.memories.length +
+      (current.memories.length === 1 ? " memory" : " memories") +
+      ", " +
+      current.checkpoints.length +
+      (current.checkpoints.length === 1 ? " note." : " notes.")
+    : "Open a profile first.";
+  $("reopen-state").textContent = !envelope
+    ? "Choose an encrypted file."
+    : fromDevice
+      ? "Use the saved copy’s passphrase."
+      : "Enter the file’s passphrase.";
+  $("file-target").setAttribute("href", envelope ? "#passphrase" : "#import");
   button("copy").disabled = busy || !approved;
   button("encrypt-selection").disabled =
     busy || !approved || phrase.length < 16;
@@ -124,17 +154,60 @@ function preview() {
     "The encrypted file and passphrase are never included.";
   syncControls();
 }
-$("memories").onchange = preview;
+function filterMemories() {
+  const query = input("filter").value.trim().toLowerCase();
+  let matches = 0,
+    pinned = 0;
+  for (const label of document.querySelectorAll<HTMLLabelElement>(
+    "#memories .memory",
+  )) {
+    const match = Array.from(label.querySelectorAll("strong,p,small")).some(
+      (node) => node.textContent?.toLowerCase().includes(query),
+    );
+    const checked = label.querySelector("input")!.checked;
+    if (!match && !checked && label.contains(document.activeElement))
+      input("filter").focus();
+    label.hidden = !match && !checked;
+    if (match) matches++;
+    else if (checked) pinned++;
+  }
+  button("show-all").disabled = !input("filter").value;
+  $("matches").textContent = !query
+    ? ""
+    : (matches === 0
+        ? "No matches."
+        : matches === 1
+          ? "1 match."
+          : matches + " matches.") +
+      (pinned ? " Selected memories stay visible." : "");
+}
+function clearFilter() {
+  input("filter").value = "";
+  filterMemories();
+}
+input("filter").oninput = filterMemories;
+button("show-all").onclick = () => {
+  clearFilter();
+  input("filter").focus();
+};
+$("memories").onchange = () => {
+  filterMemories();
+  preview();
+};
 input("passphrase").oninput = syncControls;
 textarea("checkpoint").oninput = syncControls;
 input("consent").onchange = syncControls;
 button("clear-selection").onclick = () => {
   const checks = document.querySelectorAll<HTMLInputElement>("#memories input");
   for (const check of checks) check.checked = false;
+  clearFilter();
   preview();
   checks[0]?.focus();
 };
 function render(retained: string[] = []) {
+  $("empty-art").hidden = Boolean(current);
+  $("filter-tools").hidden = !current || current.memories.length < 2;
+  clearFilter();
   const perspectives = $("perspective-details") as HTMLDetailsElement;
   perspectives.hidden = current !== null && current.perspectives.length === 0;
   if (perspectives.hidden) perspectives.open = false;

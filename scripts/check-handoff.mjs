@@ -27,11 +27,22 @@ export async function checkHandoff(page) {
     await memories.first().waitFor();
   };
   await q("fixture").click();
+  assert(await q("empty-art").isHidden());
+  assert.match(await q("profile-state").textContent(), /4 memories, 0 notes/);
   await q("remember").check();
   const full = await save("encrypt");
   const expected = await q("memories strong").nth(1).textContent();
   await memories.nth(1).check();
   await q("consent").check();
+  await q("filter").fill(expected);
+  assert(await memories.nth(1).isVisible());
+  await q("filter").fill("no-match-xyz-9876");
+  assert.equal(await q("memories .memory:visible").count(), 1);
+  assert(await memories.nth(1).isVisible());
+  assert.match(await q("matches").textContent(), /No matches.*stay visible/);
+  assert(await q("consent").isChecked());
+  await q("show-all").click();
+  assert.equal(await q("memories .memory:visible").count(), 4);
   await page.locator(".checkpoint-details summary").click();
   await q("checkpoint").fill("Fictional museum workshop note.");
   await q("checkpoint-save").click();
@@ -39,6 +50,14 @@ export async function checkHandoff(page) {
   assert(!(await q("consent").isChecked()));
   assert(await q("copy").isDisabled());
   assert(await q("encrypt-selection").isDisabled());
+  assert.match(await q("selection-state").textContent(), /1 of 4 selected/);
+  assert.match(await q("profile-state").textContent(), /4 memories, 1 note/);
+  if (process.env.CAPTURE_CARRY)
+    await page
+      .locator(".file-map")
+      .screenshot({
+        path: process.env.CAPTURE_CARRY + page.viewportSize().width + "map.jpg",
+      });
   await q("review-picks").click();
   assert(
     await q("selection-count").evaluate((el) => el === document.activeElement),
@@ -77,6 +96,8 @@ export async function checkHandoff(page) {
     "carry-forward.selection.enc.json",
   );
   await q("lock").click();
+  assert(await q("empty-art").isVisible());
+  assert(await q("filter-tools").isHidden());
   assert.equal(await memories.count(), 0);
   assert.equal(await q("included-memories").textContent(), "");
   await reopen();

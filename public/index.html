@@ -167,6 +167,12 @@
               <h3>Mira’s memories</h3>
               <a href="#selection-count" id="review-picks" hidden>Review selection</a>
             </div>
+            <div id="filter-tools" hidden>
+              <label for="filter">Find a memory</label>
+              <div class="filter-row"><input type="search" id="filter" autocomplete="off" maxlength="120" aria-controls="memories"><button id="show-all" class="secondary" disabled>Show all</button></div>
+              <p role="status" class="small" id="matches"></p>
+            </div>
+            <img id="empty-art" src="/brand/carry-forward-art-v4-480.webp" alt="" width="96" height="96" loading="lazy">
             <div id="memories" class="memory-list"><p class="empty">Open Mira’s example above to choose from her memories.</p></div>
             <details>
               <summary>See Mira’s workshop diagram</summary>
@@ -197,6 +203,11 @@
       <section id="save-file" class="work-section" aria-labelledby="save-title">
         <h2 id="save-title">Save it. Reopen it here.</h2>
         <p>Choose an encrypted download for the reviewed selection or the whole open profile. Keep the passphrase separately.</p>
+        <div class="file-map" id="file-map" hidden>
+          <a id="selection-target" href="#selection-count"><svg aria-hidden="true" viewBox="0 0 40 40"><rect x="4" y="5" width="24" height="30" rx="4"/><path d="M10 13h11M10 19h7M10 25h4M21 28l4 4 11-13"/></svg><span><strong>Selection</strong><span id="selection-state"></span></span></a>
+          <a id="profile-target" href="#passphrase"><svg aria-hidden="true" viewBox="0 0 40 40"><rect x="4" y="12" width="24" height="23" rx="4"/><path d="M9 7h19q5 0 5 5v17M14 3h15q8 0 8 8v13M10 20h12M10 26h9"/></svg><span><strong>Whole profile</strong><span id="profile-state"></span></span></a>
+          <a href="#import" id="file-target"><svg aria-hidden="true" viewBox="0 0 40 40"><rect x="4" y="22" width="32" height="14" rx="4"/><path d="M20 4v22M12 18l8 8 8-8M28 30h3"/></svg><span><strong>Reopen</strong><span id="reopen-state"></span></span></a>
+        </div>
         <div class="file-layout">
           <div>
             <label for="passphrase">Example passphrase</label><input id="passphrase" type="password" minlength="16" maxlength="512" autocomplete="off" aria-describedby="passphrase-help" placeholder="quiet-otter-lantern-42" disabled>
