@@ -1,3 +1,4 @@
+import { verifyLiveIdentity } from "./scripts/lib/live-identity.mjs";
 import { execFileSync, spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { lstatSync, readFileSync, realpathSync } from "node:fs";
@@ -117,37 +118,32 @@ try {
       `Delivery SLA: ${pending.remaining} redacted alert(s) queued in .release/timing/pending for retry on the next release run.`,
     );
   await release.stage("required checks", () => run("pnpm", ["check"]));
-  await release.stage("dry-run build", () => run("pnpm", ["build"]));
+  // The full check already covers types. Dry-run the exact reviewed upload arguments.
+  const upload = [
+    "wrangler",
+    "deploy",
+    "--config",
+    "wrangler.jsonc",
+    "--env=",
+    "--define",
+    "BUILD_SHA:" + JSON.stringify(sha),
+  ];
+  await release.stage("dry-run build", () =>
+    run("pnpm", [...upload, "--dry-run", "--outdir", "dist"]),
+  );
   await release.stage("post-build reviewed source preflight", () =>
     unchanged(),
   );
-  await release.stage("provider upload", () =>
-    run("pnpm", [
-      "wrangler",
-      "deploy",
-      "--config",
-      "wrangler.jsonc",
-      "--env=",
-      "--define",
-      "BUILD_SHA:" + JSON.stringify(sha),
-    ]),
-  );
+  await release.stage("provider upload", () => run("pnpm", upload));
 
   let verified = false;
   await release.stage("exact live identity", async () => {
     for (let attempt = 0; attempt < 12; attempt++) {
-      try {
-        const response = await fetch(TARGET + "/build.json", {
-          headers: { "User-Agent": "Mozilla/5.0 (AppComposer verification)" },
-          signal: AbortSignal.timeout(10000),
-        });
-        const build = response.ok ? await response.json() : null;
-        if (build?.commit === sha) {
-          release.note("syntheticOnly", build.syntheticOnly === true);
-          verified = true;
-          break;
-        }
-      } catch {}
+      if (await verifyLiveIdentity(TARGET, sha)) {
+        release.note("syntheticOnly", true);
+        verified = true;
+        break;
+      }
       await new Promise((resolve) => setTimeout(resolve, 1500));
     }
   });

@@ -39,6 +39,10 @@ function releaseFixture(action, initialAction = "") {
       new URL("../scripts/lib/release-timing.mjs", import.meta.url),
       join(workspace, "scripts", "lib", "release-timing.mjs"),
     );
+    copyFileSync(
+      new URL("../scripts/lib/live-identity.mjs", import.meta.url),
+      join(workspace, "scripts", "lib", "live-identity.mjs"),
+    );
     writeFileSync(join(workspace, "package.json"), '{"type":"module"}');
     writeFileSync(join(workspace, ".gitignore"), "dist/\n.release/\n");
     writeFileSync(
@@ -73,7 +77,9 @@ import {appendFileSync,writeFileSync} from 'node:fs';
 const git=args=>execFileSync('git',args,{stdio:'ignore'});
 const action=process.env.RELEASE_FIXTURE_ACTION;
 if(process.argv[2]==='check') { console.log('fixture:check'); process.exit(0); }
-if(process.argv[2]==='build') {
+if(process.argv.includes('--dry-run')) {
+  const expected = ['wrangler','deploy','--config','wrangler.jsonc','--env=','--define','BUILD_SHA:'+JSON.stringify(process.env.RELEASE_FIXTURE_SHA),'--dry-run','--outdir','dist'];
+  if (JSON.stringify(expected)!==JSON.stringify(process.argv.slice(2))) process.exit(20);
   console.log('fixture:build');
   if(action==='source') appendFileSync('worker.ts','// Changed during build.\\n');
   if(action==='hidden-target') { git(['update-index','--assume-unchanged','wrangler.jsonc']); appendFileSync('wrangler.jsonc',' '); }
@@ -105,6 +111,7 @@ process.exit(19);
         HOME: root,
         RELEASE_FIXTURE_ACTION: action,
         RELEASE_FIXTURE_BASE: base,
+        RELEASE_FIXTURE_SHA: sha,
         RELEASE_FIXTURE_MARKER: marker,
       },
       encoding: "utf8",
