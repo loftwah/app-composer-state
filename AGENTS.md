@@ -1,5 +1,14 @@
 # Agent entry
 
+Read the [product boundaries](README.md) and [engineering guide](ENGINEERING.md). Check the active checkout, prior decisions, holds and current release when resuming. Revalidate observed behaviour against the relevant source and build. Keep owner decisions separate from evidence about the current implementation.
+
+| Task | Route |
+| --- | --- |
+| Interface or disclosure | [Design entry](.agents/skills/woodhouse-design/SKILL.md) and the portfolio direction below. Test keyboard, phone and desktop. |
+| Changing browser code | Edit src/browser, run `pnpm source:write` and check generated parity with `pnpm check`. |
+| Verify a handoff | [Replay](scripts/check-handoff.mjs) in a fresh browser context. Never use an existing profile. |
+| Release | Use the guarded procedure below. Confirm /build.json identifies the exact revision and syntheticOnly is true. Replay the changed flow on that origin. |
+
 ## Portfolio design bar
 
 Apply Composer's [portfolio design direction](https://github.com/loftwah/app-composer/blob/main/docs/visual-direction.md#portfolio-design-bar) to changes people see, read or touch. [Owner brief](https://github.com/loftwah/app-composer/issues/1422)

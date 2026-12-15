@@ -70,6 +70,7 @@ function syncControls() {
   button("unlock").disabled = busy || !envelope || phrase.length < 16;
   button("encrypt").disabled = busy || !current || phrase.length < 16;
   button("forget").disabled = busy || !savedCopy;
+  button("clear-selection").disabled = busy || !count;
   input("consent").disabled = busy || !current || !count;
   const approved = Boolean(current && count && input("consent").checked);
   button("copy").disabled = busy || !approved;
@@ -91,10 +92,33 @@ function preview() {
   $("selection-help").textContent = ids.length
     ? "Review the memories and profile details for your handoff."
     : "The exact text you approve appears here.";
-  $("disclosure-preview").textContent =
-    current && ids.length
-      ? JSON.stringify(disclosure(current, ids), null, 2)
-      : "Your selection will appear here.";
+  const handoff = current && ids.length ? disclosure(current, ids) : null;
+  $("disclosure-preview").textContent = handoff
+    ? JSON.stringify(handoff, null, 2)
+    : "Your selection will appear here.";
+  $("selection-summary").hidden = !handoff;
+  $("review-picks").hidden = !handoff;
+  $("included-memories").replaceChildren();
+  $("left-out").textContent = "";
+  if (handoff && current) {
+    for (const memory of handoff.selectedMemories) {
+      const item = document.createElement("li");
+      item.textContent = memory.subject;
+      $("included-memories").append(item);
+    }
+    const excluded = current.memories.length - handoff.selectedMemories.length;
+    const omitted = [
+      excluded && (excluded === 1 ? "1 memory" : excluded + " memories"),
+      current.perspectives.length && "other perspectives",
+      current.checkpoints.length && "notes",
+    ].filter((part): part is string => typeof part === "string");
+    $("left-out").textContent = omitted.length
+      ? "This selection leaves out " +
+        new Intl.ListFormat("en-AU").format(omitted) +
+        "."
+      : "Every memory in this profile is selected.";
+    $("review-picks").textContent = "Review selection (" + ids.length + ")";
+  }
   input("consent").checked = false;
   $("share-feedback").textContent =
     "The encrypted file and passphrase are never included.";
@@ -104,7 +128,13 @@ $("memories").onchange = preview;
 input("passphrase").oninput = syncControls;
 textarea("checkpoint").oninput = syncControls;
 input("consent").onchange = syncControls;
-function render() {
+button("clear-selection").onclick = () => {
+  const checks = document.querySelectorAll<HTMLInputElement>("#memories input");
+  for (const check of checks) check.checked = false;
+  preview();
+  checks[0]?.focus();
+};
+function render(retained: string[] = []) {
   const perspectives = $("perspective-details") as HTMLDetailsElement;
   perspectives.hidden = current !== null && current.perspectives.length === 0;
   if (perspectives.hidden) perspectives.open = false;
@@ -134,6 +164,7 @@ function render() {
     const check = document.createElement("input");
     check.type = "checkbox";
     check.value = m.id;
+    check.checked = retained.includes(m.id);
     const content = document.createElement("span"),
       title = document.createElement("strong"),
       text = document.createElement("p"),
@@ -331,7 +362,8 @@ button("checkpoint-save").onclick = () => {
     if (!current) throw new Error("Open Mira’s example first.");
     current = reviewedCheckpoint(current, textarea("checkpoint").value);
     textarea("checkpoint").value = "";
-    render();
+    // Retain the picks, never the previous approval.
+    render(selected());
     showMessage(
       "Note added to the open profile. Encrypt and download again to keep it.",
       "file",

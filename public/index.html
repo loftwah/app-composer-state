@@ -163,7 +163,10 @@
         <p>An assistant receives the memories you approve, plus Mira’s name, voice and boundaries.</p>
         <div class="selection-layout">
           <div>
-            <h3>Mira’s memories</h3>
+            <div class="memory-heading">
+              <h3>Mira’s memories</h3>
+              <a href="#selection-count" id="review-picks" hidden>Review selection</a>
+            </div>
             <div id="memories" class="memory-list"><p class="empty">Open Mira’s example above to choose from her memories.</p></div>
             <details>
               <summary>See Mira’s workshop diagram</summary>
@@ -174,7 +177,12 @@
             </details>
           </div>
           <div class="share-panel">
-            <h3 id="selection-count">No memories selected</h3>
+            <h3 id="selection-count" aria-live="polite" tabindex="-1">No memories selected</h3>
+            <div id="selection-summary" hidden>
+              <ul id="included-memories" aria-label="Included memories"></ul>
+              <p id="left-out" class="small"></p>
+              <button type="button" class="secondary" id="clear-selection" disabled>Clear selection</button>
+            </div>
             <p id="selection-help" class="small">The exact text you approve appears here.</p>
             <pre id="disclosure-preview" tabindex="0" aria-label="Exact clipboard text">Your selection will appear here.</pre>
             <div class="vault-disclosure-actions">

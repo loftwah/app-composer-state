@@ -218,3 +218,12 @@ footer {font-size:13px;color:var(--muted)}
     border-color: transparent;
   }
 }
+
+.memory-heading {display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:.5rem}
+.memory-heading h3 {margin-bottom:0}
+#review-picks:not([hidden]) {display:inline-flex; align-items:center; min-height:44px}
+#selection-count {scroll-margin-top:1rem}
+#selection-summary {overflow-wrap:anywhere}
+#included-memories {margin:.6rem 0; padding-inline-start:1.3rem}
+#included-memories li::marker {color:var(--accent)}
+#clear-selection {margin-bottom:.6rem}

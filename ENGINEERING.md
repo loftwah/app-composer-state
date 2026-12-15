@@ -35,3 +35,5 @@ The fixture selects one fictional memory, encrypts that subset and opens it
 again. The original must still open after a wrong passphrase or unsupported
 version. Keep the release checks and browser journey for publication. Never
 use a personal vault to reproduce an error.
+
+For the interface check, import `checkHandoff` from `scripts/check-handoff.mjs` and pass a fresh Playwright page already on the selected origin. Use a separate disposable context per viewport and close it after the check. It creates and removes its own fictional saved copy, reopens downloaded files, adds a fictional note and checks that the existing choices survive while approval resets.

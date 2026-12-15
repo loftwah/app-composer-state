@@ -32,6 +32,45 @@ export async function checkHandoff(page) {
   const expected = await q("memories strong").nth(1).textContent();
   await memories.nth(1).check();
   await q("consent").check();
+  await page.locator(".checkpoint-details summary").click();
+  await q("checkpoint").fill("Fictional museum workshop note.");
+  await q("checkpoint-save").click();
+  assert(await memories.nth(1).isChecked());
+  assert(!(await q("consent").isChecked()));
+  assert(await q("copy").isDisabled());
+  assert(await q("encrypt-selection").isDisabled());
+  await q("review-picks").click();
+  assert(
+    await q("selection-count").evaluate((el) => el === document.activeElement),
+  );
+  assert.deepEqual(await q("included-memories li").allTextContents(), [
+    expected,
+  ]);
+  assert.match(await q("left-out").textContent(), /3 memories.*notes/);
+  const exact = JSON.parse(await q("disclosure-preview").textContent());
+  assert.deepEqual(
+    exact.selectedMemories.map((memory) => memory.subject),
+    [expected],
+  );
+  assert(!JSON.stringify(exact).includes("Fictional museum workshop note."));
+  assert(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  );
+  if (process.env.CAPTURE_CARRY) {
+    await page.screenshot({
+      path: process.env.CAPTURE_CARRY + page.viewportSize().width + ".jpg",
+    });
+  }
+  await q("clear-selection").click();
+  assert.equal(await q("memories input:checked").count(), 0);
+  assert.equal(await q("included-memories li").count(), 0);
+  assert(
+    await memories.first().evaluate((el) => el === document.activeElement),
+  );
+  await memories.nth(1).check();
+  await q("consent").check();
   const selection = await save("encrypt-selection");
   assert.equal(
     selection.suggestedFilename(),
@@ -39,6 +78,7 @@ export async function checkHandoff(page) {
   );
   await q("lock").click();
   assert.equal(await memories.count(), 0);
+  assert.equal(await q("included-memories").textContent(), "");
   await reopen();
   assert.deepEqual(await q("memories strong").allTextContents(), [expected]);
   assert.equal(await q("remember").isChecked(), false);
