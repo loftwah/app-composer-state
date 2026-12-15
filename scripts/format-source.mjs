@@ -6,6 +6,8 @@ import { fileURLToPath } from "node:url";
 const root = fileURLToPath(new URL("../", import.meta.url));
 const files = [
   "deploy.mjs",
+  "cloudflare.config.ts",
+  "wrangler.config.ts",
   "tests/deploy-source.test.mjs",
   "worker.ts",
   "lib/publisher.mts",

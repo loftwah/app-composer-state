@@ -4,21 +4,23 @@
   "type": "module",
   "scripts": {
     "test": "node --test tests/*.test.mjs",
-    "dev": "pnpm source:write && wrangler dev",
+    "dev": "pnpm source:write && cf dev",
     "deploy": "node deploy.mjs",
-    "source:write": "node scripts/build-source.mjs --write",
-    "check:types": "wrangler types --include-runtime=false --strict-vars=false --check && node scripts/build-source.mjs --check",
+    "source:write": "pnpm generate-types && node scripts/build-source.mjs --write",
+    "check:types": "pnpm generate-types && node scripts/build-source.mjs --check",
     "lint": "node scripts/build-source.mjs --lint",
     "format:check": "node scripts/format-source.mjs --check",
     "format": "node scripts/format-source.mjs --write",
     "check": "pnpm check:types && pnpm lint && pnpm format:check && pnpm test",
-    "build": "pnpm check:types && wrangler deploy --dry-run --outdir dist"
+    "build": "pnpm check:types && cf build --mode production && cf deploy --prebuilt --no-provision --dry-run",
+    "generate-types": "cf workers types --no-include-runtime"
   },
   "devDependencies": {
-    "wrangler": "4.162.0",
-    "typescript": "6.0.3",
     "@cloudflare/workers-types": "5.20261115.1",
-    "prettier": "3.10.1"
+    "cf": "1.1.0",
+    "prettier": "3.10.1",
+    "typescript": "6.0.3",
+    "wrangler": "4.173.1"
   },
   "packageManager": "pnpm@12.21.0",
   "engines": {

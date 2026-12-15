@@ -44,9 +44,16 @@ function releaseFixture(action, initialAction = "") {
       join(workspace, "scripts", "lib", "live-identity.mjs"),
     );
     writeFileSync(join(workspace, "package.json"), '{"type":"module"}');
-    writeFileSync(join(workspace, ".gitignore"), "dist/\n.release/\n");
     writeFileSync(
-      join(workspace, "wrangler.jsonc"),
+      join(workspace, ".gitignore"),
+      "dist/\n.release/\n.cloudflare/\n",
+    );
+    writeFileSync(
+      join(workspace, "wrangler.config.ts"),
+      "export default {assetsDirectory:'public'};",
+    );
+    writeFileSync(
+      join(workspace, "cloudflare.config.ts"),
       '{"name":"fictional-state","main":"worker.ts","assets":{"directory":"public"}}',
     );
     writeFileSync(
@@ -73,16 +80,24 @@ function releaseFixture(action, initialAction = "") {
       join(bin, "pnpm"),
       `#!/usr/bin/env node
 import {execFileSync} from 'node:child_process';
-import {appendFileSync,writeFileSync} from 'node:fs';
+import {appendFileSync,writeFileSync,mkdirSync} from 'node:fs';
 const git=args=>execFileSync('git',args,{stdio:'ignore'});
 const action=process.env.RELEASE_FIXTURE_ACTION;
 if(process.argv[2]==='check') { console.log('fixture:check'); process.exit(0); }
+if(process.argv[3]==='build') {
+  if(process.argv.slice(2).join(' ') !== 'cf build --mode production' || process.env.STATE_BUILD_SHA !== process.env.RELEASE_FIXTURE_SHA) process.exit(21);
+  const dir='.cloudflare/output/v1/workers/default/bundle';
+  mkdirSync(dir,{recursive:true});
+  writeFileSync(dir+'/worker.js',JSON.stringify(action==='stale-bundle'?'wrong':process.env.STATE_BUILD_SHA));
+  process.exit(0);
+}
 if(process.argv.includes('--dry-run')) {
-  const expected = ['wrangler','deploy','--config','wrangler.jsonc','--env=','--define','BUILD_SHA:'+JSON.stringify(process.env.RELEASE_FIXTURE_SHA),'--dry-run','--outdir','dist'];
+  const expected = ['cf','deploy','--prebuilt','--no-provision','--message','Carry / forward '+process.env.RELEASE_FIXTURE_SHA,'--dry-run'];
   if (JSON.stringify(expected)!==JSON.stringify(process.argv.slice(2))) process.exit(20);
   console.log('fixture:build');
   if(action==='source') appendFileSync('worker.ts','// Changed during build.\\n');
-  if(action==='hidden-target') { git(['update-index','--assume-unchanged','wrangler.jsonc']); appendFileSync('wrangler.jsonc',' '); }
+  if(action==='hidden-target') { git(['update-index','--assume-unchanged','cloudflare.config.ts']); appendFileSync('cloudflare.config.ts',' '); }
+  if(action==='hidden-bundler') { git(['update-index','--assume-unchanged','wrangler.config.ts']); appendFileSync('wrangler.config.ts',' '); }
   if(action==='hidden-asset') { git(['update-index','--assume-unchanged','public/example.json']); appendFileSync('public/example.json',' '); }
   if(action==='skip-asset') { git(['update-index','--skip-worktree','public/example.json']); appendFileSync('public/example.json',' '); }
   if(action==='head') git(['reset','--hard',process.env.RELEASE_FIXTURE_BASE]);
@@ -133,6 +148,7 @@ process.exit(19);
 for (const action of [
   "source",
   "hidden-target",
+  "hidden-bundler",
   "hidden-asset",
   "skip-asset",
   "head",
@@ -163,12 +179,17 @@ test("unchanged reviewed source reaches only the fictional upload boundary with 
   assert.match(result.stdout, /fixture:check\nfixture:build/);
   assert.match(result.stderr, /FICTIONAL_UPLOAD_BOUNDARY/);
   assert.deepEqual(result.uploaded, [
-    "wrangler",
+    "cf",
     "deploy",
-    "--config",
-    "wrangler.jsonc",
-    "--env=",
-    "--define",
-    "BUILD_SHA:" + JSON.stringify(result.sha),
+    "--prebuilt",
+    "--no-provision",
+    "--message",
+    "Carry / forward " + result.sha,
   ]);
+});
+
+test("a stale prebuilt Worker never reaches the upload boundary", () => {
+  const result = releaseFixture("stale-bundle");
+  assert.equal(result.uploaded, null, result.stderr);
+  assert.match(result.stderr, /Prebuilt Worker does not match/);
 });

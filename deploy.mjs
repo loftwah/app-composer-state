@@ -12,9 +12,9 @@ const REPO = "loftwah/app-composer-state";
 const TARGET = "https://ai.loftwah.com";
 const git = (args) => execFileSync("git", args, { encoding: "utf8" }).trim();
 
-function run(command, args) {
+function run(command, args, env = process.env) {
   return new Promise((resolve, reject) => {
-    const child = spawn(command, args, { stdio: "inherit" });
+    const child = spawn(command, args, { stdio: "inherit", env });
     child.once("error", reject);
     child.once("close", (code, signal) => {
       if (code === 0) resolve();
@@ -34,7 +34,10 @@ if (
 const sha = git(["rev-parse", "HEAD"]);
 const root = realpathSync(".");
 const remote = git(["remote", "get-url", "origin"]);
-const targetConfig = readFileSync("wrangler.jsonc");
+const configs = ["cloudflare.config.ts", "wrangler.config.ts"].map((path) => ({
+  path,
+  bytes: readFileSync(path),
+}));
 const objectFormat = git(["rev-parse", "--show-object-format"]);
 const files = git(["ls-tree", "-r", "-z", sha])
   .split("\0")
@@ -55,7 +58,7 @@ const unchanged = () => {
       git(["rev-parse", "HEAD"]) !== sha ||
       git(["rev-parse", "refs/remotes/origin/main"]) !== sha ||
       git(["remote", "get-url", "origin"]) !== remote ||
-      !readFileSync("wrangler.jsonc").equals(targetConfig)
+      configs.some(({ path, bytes }) => !readFileSync(path).equals(bytes))
     )
       throw new Error("Source or target identity changed");
     for (const file of files) {
@@ -118,22 +121,31 @@ try {
       `Delivery SLA: ${pending.remaining} redacted alert(s) queued in .release/timing/pending for retry on the next release run.`,
     );
   await release.stage("required checks", () => run("pnpm", ["check"]));
-  // The full check already covers types. Dry-run the exact reviewed upload arguments.
+  // Reuse the same bundle for both the provider dry run and upload.
   const upload = [
-    "wrangler",
+    "cf",
     "deploy",
-    "--config",
-    "wrangler.jsonc",
-    "--env=",
-    "--define",
-    "BUILD_SHA:" + JSON.stringify(sha),
+    "--prebuilt",
+    "--no-provision",
+    "--message",
+    "Carry / forward " + sha,
   ];
-  await release.stage("dry-run build", () =>
-    run("pnpm", [...upload, "--dry-run", "--outdir", "dist"]),
-  );
-  await release.stage("post-build reviewed source preflight", () =>
-    unchanged(),
-  );
+  await release.stage("dry-run build", async () => {
+    await run("pnpm", ["cf", "build", "--mode", "production"], {
+      ...process.env,
+      STATE_BUILD_SHA: sha,
+    });
+    await run("pnpm", [...upload, "--dry-run"]);
+  });
+  await release.stage("post-build reviewed source preflight", () => {
+    unchanged();
+    const bundle = readFileSync(
+      ".cloudflare/output/v1/workers/default/bundle/worker.js",
+      "utf8",
+    );
+    if (!bundle.includes(JSON.stringify(sha)))
+      throw Error("Prebuilt Worker does not match the reviewed revision.");
+  });
   await release.stage("provider upload", () => run("pnpm", upload));
 
   let verified = false;
