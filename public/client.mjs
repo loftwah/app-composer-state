@@ -2,6 +2,17 @@
 import { fictional, encryptDocument, decodeEncryptedEnvelope, decryptDocument, disclosure, reviewedCheckpoint, selectedDocument, } from "./vault.mjs";
 let current = null;
 let envelope = null;
+let fromDevice = false;
+function resetInputs() {
+    input("passphrase").value = "";
+    input("remember").checked = false;
+    textarea("checkpoint").value = "";
+}
+function setDownload(value) {
+    envelope = value;
+    fromDevice = false;
+    input("import").value = "";
+}
 let busy = false, savedCopy = false;
 const key = "portable-state:synthetic:v1";
 function $(id) {
@@ -159,14 +170,13 @@ async function bounded(action, scope = "file") {
 }
 button("fixture").onclick = () => {
     current = structuredClone(fictional);
-    textarea("checkpoint").value = "";
+    resetInputs();
     render();
     showMessage("Mira’s example is open. Choose a memory below; nothing has been shared.");
 };
 button("lock").onclick = () => {
     current = null;
-    input("passphrase").value = "";
-    textarea("checkpoint").value = "";
+    resetInputs();
     render();
     showMessage("The profile is closed and this view is cleared. Your encrypted file can be reopened below. Browser memory erasure cannot be guaranteed.");
     button("fixture").focus();
@@ -186,12 +196,13 @@ function downloadEncrypted(value, filename) {
 button("encrypt").onclick = () => bounded(async () => {
     if (!current)
         throw new Error("Open Mira’s example first.");
-    envelope = await encryptDocument(current, input("passphrase").value);
+    setDownload(await encryptDocument(current, input("passphrase").value));
     downloadEncrypted(envelope, "carry-forward.state.enc.json");
     if (input("remember").checked) {
         try {
             localStorage.setItem(key, JSON.stringify(envelope));
             savedCopy = true;
+            fromDevice = true;
         }
         catch {
             showMessage("The encrypted file was downloaded, but this browser could not keep a saved copy. Keep the download and its passphrase separately.", "file");
@@ -205,6 +216,7 @@ button("encrypt-selection").onclick = () => bounded(async () => {
         throw new Error("Review and approve your selection first.");
     const document = selectedDocument(current, selected());
     const exported = await encryptDocument(document, input("passphrase").value);
+    setDownload(exported);
     downloadEncrypted(exported, "carry-forward.selection.enc.json");
     input("consent").checked = false;
     showMessage("Encrypted selection downloaded. Reopen it below with the same passphrase.", "file");
@@ -213,6 +225,10 @@ input("import").onchange = () => bounded(async () => {
     const f = input("import").files?.[0];
     if (!f)
         return;
+    // A rejected replacement must never silently reopen the previous file.
+    envelope = null;
+    fromDevice = false;
+    input("passphrase").value = "";
     if (f.size > 200000)
         throw new Error("Choose an encrypted example file smaller than 200 KB.");
     const text = await f.text();
@@ -226,8 +242,7 @@ input("import").onchange = () => bounded(async () => {
     decodeEncryptedEnvelope(imported);
     envelope = imported;
     current = null;
-    input("passphrase").value = "";
-    textarea("checkpoint").value = "";
+    resetInputs();
     render();
     showMessage("File opened in this browser. Enter its original passphrase, then choose Reopen encrypted profile. Nothing was uploaded.", "file");
 });
@@ -235,7 +250,7 @@ button("unlock").onclick = () => bounded(async () => {
     if (!envelope)
         throw new Error("Choose an encrypted example file first.");
     current = await decryptDocument(envelope, input("passphrase").value);
-    input("passphrase").value = "";
+    resetInputs();
     render();
     showMessage(`${current.profile.name}’s profile is open again. Choose memories above to copy; nothing has been shared.`, "file");
 });
@@ -243,6 +258,12 @@ button("forget").onclick = () => {
     try {
         localStorage.removeItem(key);
         savedCopy = false;
+        input("remember").checked = false;
+        if (fromDevice) {
+            envelope = null;
+            fromDevice = false;
+            input("passphrase").value = "";
+        }
         syncControls();
         showMessage("Saved copy removed from this device. Your open profile and downloaded files are unchanged.", "file");
     }
@@ -274,7 +295,10 @@ try {
     const saved = localStorage.getItem(key);
     savedCopy = Boolean(saved);
     if (saved) {
-        envelope = JSON.parse(saved);
+        const parsed = JSON.parse(saved);
+        decodeEncryptedEnvelope(parsed);
+        envelope = parsed;
+        fromDevice = true;
         showMessage("An encrypted copy is saved on this device. Enter its passphrase below to reopen it.", "file");
     }
 }
