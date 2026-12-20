@@ -53,11 +53,9 @@ export async function checkHandoff(page) {
   assert.match(await q("selection-state").textContent(), /1 of 4 selected/);
   assert.match(await q("profile-state").textContent(), /4 memories, 1 note/);
   if (process.env.CAPTURE_CARRY)
-    await page
-      .locator(".file-map")
-      .screenshot({
-        path: process.env.CAPTURE_CARRY + page.viewportSize().width + "map.jpg",
-      });
+    await page.locator(".file-map").screenshot({
+      path: process.env.CAPTURE_CARRY + page.viewportSize().width + "map.jpg",
+    });
   await q("review-picks").click();
   assert(
     await q("selection-count").evaluate((el) => el === document.activeElement),
@@ -104,6 +102,19 @@ export async function checkHandoff(page) {
   assert.deepEqual(await q("memories strong").allTextContents(), [expected]);
   assert.equal(await q("remember").isChecked(), false);
   assert.equal(await q("consent").isChecked(), false);
+  // A locked selection must not replace or silently open the saved whole profile.
+  const useSaved = page.getByRole("button", { name: "Use saved copy" });
+  assert(await useSaved.isHidden());
+  await q("lock").click();
+  await q("passphrase").fill("fictional pending text");
+  await useSaved.click();
+  assert.equal(await q("passphrase").inputValue(), "");
+  assert(await q("passphrase").evaluate((n) => n === document.activeElement));
+  assert.equal(await memories.count(), 0);
+  assert(await q("unlock").isDisabled());
+  assert(await useSaved.isHidden());
+  await reopen();
+  assert.equal(await memories.count(), 4);
   await page.reload({ waitUntil: "domcontentloaded" });
   await reopen();
   assert.equal(await memories.count(), 4);

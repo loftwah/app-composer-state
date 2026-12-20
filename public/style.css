@@ -86,7 +86,7 @@ footer {font-size:13px;color:var(--muted)}
 #file-feedback:focus,#share-feedback:focus{outline:3px solid var(--focus);outline-offset:3px}
 @supports ((backdrop-filter:blur(12px)) or (-webkit-backdrop-filter:blur(12px))){
   @media(prefers-reduced-transparency:no-preference) and (prefers-contrast:no-preference) and (forced-colors:none){
-    :root:not([data-vault-solid]) .vault-opening-actions{
+    :root:not([data-vault-solid]) :is(.vault-opening-actions, .public-page-share){
       background:color-mix(in srgb,var(--surface) 92%,transparent);
       -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)
     }
@@ -176,7 +176,7 @@ footer {font-size:13px;color:var(--muted)}
     main :is(button, .button) { border-radius: 10px; }
     main :is(input:not([type=checkbox],[type=radio],[type=range]), textarea) { border-radius: 8px; }
     main summary { cursor: pointer; }
-    main :is(button, .button):not(:disabled) { min-height: 42px; }
+    main :is(button, .button):not(:disabled) { min-height: 44px; }
     @media (max-width: 640px) {
       body > header { padding-block: 12px; }
     }
@@ -261,4 +261,25 @@ html #app-navigation::backdrop, html dialog.performance-view::backdrop {
   main .intro-art { grid-area: auto; width: 72px; }
   main :is(button, input, textarea) { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
   main .filter-row input { flex-basis: 100%; }
+}
+
+/* Only public page actions and the opening group can use transparency. */
+footer .public-page-share:not([hidden]) {
+  max-width:100%; width:fit-content; padding:10px 12px;
+  border-radius:12px; background:var(--surface);
+}
+footer .public-page-share > *, .file-layout > * {min-width:0}
+.restore-panel .actions button {max-width:100%; overflow-wrap:anywhere}
+.device-copy {margin-top:24px; padding-top:20px; border-top:1px solid var(--control)}
+.device-copy h3 {font-size:1rem}
+#use-saved[hidden] {display:none}
+.file-layout .actions button:disabled {
+  background:var(--field); color:var(--muted);
+  border:1px dashed var(--control); opacity:1;
+}
+/* Keep the optional diagnostics launcher out of the reading and editing area. */
+body > button.performance-open {position:static; display:block; margin:0 auto 24px}
+@media (forced-colors:active) {
+  main button {border:1px solid ButtonText}
+  main button:disabled {color:GrayText; border-color:GrayText}
 }

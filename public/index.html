@@ -224,8 +224,16 @@
             <h3>Already have a saved file?</h3>
             <p class="small">Choose your encrypted download and <a href="#passphrase">enter its original passphrase</a>.</p>
             <label for="import">Open an encrypted example file</label><input id="import" type="file" accept="application/json,.json" disabled>
-            <div class="actions"><button id="unlock" class="secondary" aria-describedby="file-feedback" disabled>Reopen encrypted profile</button><button id="forget" class="secondary" disabled>Remove saved copy</button></div>
-            <p class="small">Removing the saved copy leaves downloaded files and the open profile alone. Close the profile separately to clear this view.</p>
+            <div class="actions"><button id="unlock" class="secondary" aria-describedby="file-feedback" disabled>Reopen encrypted profile</button></div>
+            <div class="device-copy">
+              <h3>Saved in this browser</h3>
+              <p class="small" id="device-status">Only a whole profile can be saved here.</p>
+              <div class="actions">
+                <button type="button" id="use-saved" aria-describedby="device-status" hidden>Use saved copy</button>
+                <button id="forget" class="secondary" aria-describedby="device-status" disabled>Remove saved copy</button>
+              </div>
+            </div>
+
           </div>
         </div>
         <p id="file-feedback" class="feedback" tabindex="-1">Try downloading, closing the profile and reopening your file with the same passphrase.</p>

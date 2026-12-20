@@ -3,6 +3,8 @@ import { fictional, encryptDocument, decodeEncryptedEnvelope, decryptDocument, d
 let current = null;
 let envelope = null;
 let fromDevice = false;
+const useSaved = document.querySelector("#use-saved");
+const deviceStatus = document.getElementById("device-status");
 function resetInputs() {
     input("passphrase").value = "";
     input("remember").checked = false;
@@ -58,6 +60,18 @@ function syncControls() {
     button("unlock").disabled = busy || !envelope || phrase.length < 16;
     button("encrypt").disabled = busy || !current || phrase.length < 16;
     button("forget").disabled = busy || !savedCopy;
+    if (useSaved) {
+        useSaved.hidden = !savedCopy || fromDevice || Boolean(current);
+        useSaved.disabled = busy;
+    }
+    if (deviceStatus)
+        deviceStatus.textContent = !savedCopy
+            ? "To keep a copy here, choose the device option before downloading the whole profile."
+            : fromDevice
+                ? "The saved copy is selected for reopening. Removing it leaves your downloads and open profile alone."
+                : current
+                    ? "Close this profile to switch to the saved copy. Removing the copy leaves the open profile alone."
+                    : "Use the saved copy instead of a file. Removing it leaves your downloads alone.";
     button("clear-selection").disabled = busy || !count;
     input("consent").disabled = busy || !current || !count;
     const approved = Boolean(current && count && input("consent").checked);
@@ -288,7 +302,7 @@ button("lock").onclick = () => {
     render();
     input("import").value = "";
     showMessage(envelope
-        ? "Profile closed. Enter the passphrase below to reopen the encrypted file. Browser memory erasure cannot be guaranteed."
+        ? "Profile closed. Enter the passphrase to reopen the encrypted file. Browser memory erasure cannot be guaranteed."
         : "Profile closed. Open the example again or choose an encrypted file. Browser memory erasure cannot be guaranteed.", "file");
     button("fixture").focus();
 };
@@ -424,18 +438,39 @@ button("checkpoint-save").onclick = () => {
         showMessage(e, "file");
     }
 };
-try {
-    const saved = localStorage.getItem(key);
-    savedCopy = Boolean(saved);
-    if (saved) {
+function chooseSavedCopy() {
+    try {
+        const saved = localStorage.getItem(key);
+        savedCopy = Boolean(saved);
+        if (!saved) {
+            if (useSaved && !useSaved.hidden)
+                showMessage("There is no longer a saved copy in this browser. Choose a downloaded file instead.", "file");
+            return false;
+        }
         const parsed = JSON.parse(saved);
         decodeEncryptedEnvelope(parsed);
         envelope = parsed;
         fromDevice = true;
-        showMessage("An encrypted copy is saved on this device. Enter its passphrase below to reopen it.", "file");
+        input("import").value = "";
+        resetInputs();
+        showMessage("An encrypted copy is saved on this device. Enter its passphrase to reopen it.", "file");
+        return true;
+    }
+    catch {
+        showMessage("The saved copy could not be read. It has not been changed. You can choose a downloaded file instead.", "file");
+        return false;
     }
 }
-catch {
-    showMessage("The saved copy could not be read. It has not been changed; you can choose a downloaded file instead.", "file");
-}
+if (useSaved)
+    useSaved.onclick = () => {
+        if (busy || current || fromDevice)
+            return;
+        const ready = chooseSavedCopy();
+        syncControls();
+        if (ready)
+            input("passphrase").focus();
+        else
+            $("file-feedback").focus();
+    };
+chooseSavedCopy();
 render();
