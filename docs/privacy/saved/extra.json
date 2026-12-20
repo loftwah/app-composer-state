@@ -1,0 +1,172 @@
+[
+  {
+    "width": 1440,
+    "samples": [
+      {
+        "theme": "dark",
+        "sel": "#use-saved",
+        "color": "rgb(25, 24, 30)",
+        "font": "14px",
+        "render": "none",
+        "min": 9.24
+      },
+      {
+        "theme": "dark",
+        "sel": "#forget",
+        "color": "rgb(243, 240, 247)",
+        "font": "14px",
+        "render": "none",
+        "min": 12.88
+      },
+      {
+        "theme": "dark",
+        "sel": "#device-status",
+        "color": "rgb(185, 177, 194)",
+        "font": "14px",
+        "render": "none",
+        "min": 7.51
+      },
+      {
+        "theme": "dark",
+        "sel": ".device-copy h3",
+        "color": "rgb(243, 240, 247)",
+        "font": "16px",
+        "render": "none",
+        "min": 13.79
+      },
+      {
+        "theme": "dark",
+        "sel": "#file-feedback",
+        "color": "rgb(243, 240, 247)",
+        "font": "14px",
+        "render": "none",
+        "min": 13.42
+      },
+      {
+        "theme": "light",
+        "sel": "#use-saved",
+        "color": "rgb(255, 255, 255)",
+        "font": "14px",
+        "render": "none",
+        "min": 8.58
+      },
+      {
+        "theme": "light",
+        "sel": "#forget",
+        "color": "rgb(43, 36, 59)",
+        "font": "14px",
+        "render": "none",
+        "min": 11.18
+      },
+      {
+        "theme": "light",
+        "sel": "#device-status",
+        "color": "rgb(98, 89, 108)",
+        "font": "14px",
+        "render": "none",
+        "min": 6.64
+      },
+      {
+        "theme": "light",
+        "sel": ".device-copy h3",
+        "color": "rgb(43, 36, 59)",
+        "font": "16px",
+        "render": "none",
+        "min": 14.81
+      },
+      {
+        "theme": "light",
+        "sel": "#file-feedback",
+        "color": "rgb(43, 36, 59)",
+        "font": "14px",
+        "render": "none",
+        "min": 11.18
+      }
+    ]
+  },
+  {
+    "width": 390,
+    "samples": [
+      {
+        "theme": "dark",
+        "sel": "#use-saved",
+        "color": "rgb(25, 24, 30)",
+        "font": "14px",
+        "render": "none",
+        "min": 9.24
+      },
+      {
+        "theme": "dark",
+        "sel": "#forget",
+        "color": "rgb(243, 240, 247)",
+        "font": "14px",
+        "render": "none",
+        "min": 13.42
+      },
+      {
+        "theme": "dark",
+        "sel": "#device-status",
+        "color": "rgb(185, 177, 194)",
+        "font": "14px",
+        "render": "none",
+        "min": 7.51
+      },
+      {
+        "theme": "dark",
+        "sel": ".device-copy h3",
+        "color": "rgb(243, 240, 247)",
+        "font": "16px",
+        "render": "none",
+        "min": 13.79
+      },
+      {
+        "theme": "dark",
+        "sel": "#file-feedback",
+        "color": "rgb(243, 240, 247)",
+        "font": "14px",
+        "render": "none",
+        "min": 13.42
+      },
+      {
+        "theme": "light",
+        "sel": "#use-saved",
+        "color": "rgb(255, 255, 255)",
+        "font": "14px",
+        "render": "none",
+        "min": 8.58
+      },
+      {
+        "theme": "light",
+        "sel": "#forget",
+        "color": "rgb(43, 36, 59)",
+        "font": "14px",
+        "render": "none",
+        "min": 11.18
+      },
+      {
+        "theme": "light",
+        "sel": "#device-status",
+        "color": "rgb(98, 89, 108)",
+        "font": "14px",
+        "render": "none",
+        "min": 6.64
+      },
+      {
+        "theme": "light",
+        "sel": ".device-copy h3",
+        "color": "rgb(43, 36, 59)",
+        "font": "16px",
+        "render": "none",
+        "min": 14.81
+      },
+      {
+        "theme": "light",
+        "sel": "#file-feedback",
+        "color": "rgb(43, 36, 59)",
+        "font": "14px",
+        "render": "none",
+        "min": 11.18
+      }
+    ]
+  }
+]
