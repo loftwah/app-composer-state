@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 import { lstatSync, readFileSync, realpathSync } from "node:fs";
 import { resolve } from "node:path";
 import {
+  COMPOSER_LIMIT_MS,
   createGitHubAdapter,
   createReleaseRun,
 } from "./scripts/lib/release-timing.mjs";
@@ -104,6 +105,8 @@ const release = createReleaseRun({
   releasePath: "deploy.mjs",
   kind: "worker-production",
   receiptDir: ".release/timing",
+  limitMs: COMPOSER_LIMIT_MS,
+  targetMs: COMPOSER_LIMIT_MS,
   firstEditAt: process.env.STATE_FIRST_EDIT_AT,
   github,
 });

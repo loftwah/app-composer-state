@@ -29,6 +29,15 @@ function setDownload(value: unknown) {
 let busy = false,
   savedCopy = false;
 const key = "portable-state:synthetic:v1";
+let lastSeenCopy: string | null = null;
+function copyIsCurrent() {
+  if (localStorage.getItem(key) === lastSeenCopy) return true;
+  showMessage(
+    "Another tab changed the saved copy. Keep your download and reload before replacing or removing that copy.",
+    "file",
+  );
+  return false;
+}
 function $(id: string): HTMLElement {
   const element = document.getElementById(id);
   if (!element) throw Error("Missing interface element: " + id);
@@ -356,7 +365,10 @@ button("encrypt").onclick = () =>
     downloadEncrypted(envelope, "carry-forward.state.enc.json");
     if (input("remember").checked) {
       try {
-        localStorage.setItem(key, JSON.stringify(envelope));
+        if (!copyIsCurrent()) return;
+        const encoded = JSON.stringify(envelope);
+        localStorage.setItem(key, encoded);
+        lastSeenCopy = encoded;
         savedCopy = true;
         fromDevice = true;
       } catch {
@@ -426,7 +438,9 @@ button("unlock").onclick = () =>
   });
 button("forget").onclick = () => {
   try {
+    if (!copyIsCurrent()) return;
     localStorage.removeItem(key);
+    lastSeenCopy = null;
     savedCopy = false;
     input("remember").checked = false;
     if (fromDevice) {
@@ -501,6 +515,7 @@ button("checkpoint-save").onclick = () => {
 function chooseSavedCopy() {
   try {
     const saved = localStorage.getItem(key);
+    lastSeenCopy = saved;
     savedCopy = Boolean(saved);
     if (!saved) {
       if (useSaved && !useSaved.hidden)
