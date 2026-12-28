@@ -34,6 +34,12 @@ a:hover {color:var(--foreground)}
 .selection-layout {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:48px;margin-top:28px}
 .selection-layout>div,.file-layout>div {min-width:0}
 .memory {display:flex;align-items:flex-start;gap:14px;padding:20px 0;margin:0;cursor:pointer;font-size:16px}
+#memories .memory { padding-inline: 12px; border-inline-start: 4px solid transparent; }
+#memories .memory:has(input:checked) {
+  border-inline-start-color: var(--accent);
+  background: color-mix(in srgb,var(--accent) 9%,transparent);
+}
+#memories .memory:focus-within { outline: 2px solid currentColor; outline-offset: 2px; }
 .memory p {margin:6px 0 8px;overflow-wrap:anywhere}
 .workshop-diagram {margin:0 0 20px}
 .workshop-diagram img {display:block;width:100%;height:auto;border:1px solid var(--border);border-radius:8px}

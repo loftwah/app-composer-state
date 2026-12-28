@@ -234,9 +234,13 @@ function preview() {
 }
 function filterMemories() {
     const query = input("filter").value.trim().toLowerCase();
+    const words = query.split(/\s+/);
     let matches = 0, pinned = 0;
     for (const label of document.querySelectorAll("#memories .memory")) {
-        const match = Array.from(label.querySelectorAll("strong,p,small")).some((node) => node.textContent?.toLowerCase().includes(query));
+        const content = Array.from(label.querySelectorAll("strong,p,small"))
+            .map((node) => node.textContent?.toLowerCase())
+            .join(" ");
+        const match = words.every((word) => content.includes(word));
         const checked = label.querySelector("input").checked;
         if (!match && !checked && label.contains(document.activeElement))
             input("filter").focus();
