@@ -20,10 +20,13 @@ export type Proposal = {
 };
 export interface FictionalDocument {
   revision?: string;
+  // Whole-profile storage only. No selection or bootstrap reads these entries.
+  privateNotes?: { category: string; detail: string }[];
+  corrections?: { memory: string; original: string; changedAt: string }[];
   version: 1;
   synthetic: true;
   profile: {
-    id: "mira-vale";
+    id: "mira-vale" | "nix-bell";
     name: string;
     identity: string;
     voice: string;
@@ -57,11 +60,24 @@ export interface EncryptedEnvelope {
 }
 const enc = new TextEncoder(),
   dec = new TextDecoder();
-const b64 = (value: Uint8Array) => btoa(String.fromCharCode(...value));
+function b64(value: Uint8Array) {
+  let text = "";
+  for (let i = 0; i < value.length; i += 8192)
+    text += String.fromCharCode(...value.subarray(i, i + 8192));
+  return btoa(text);
+}
 function bytes(value: unknown): Uint8Array<ArrayBuffer> {
   if (typeof value !== "string" || value.length > 200000)
     throw new Error("Invalid envelope size");
-  return Uint8Array.from(atob(value), (character) => character.charCodeAt(0));
+  try {
+    const decoded = Uint8Array.from(atob(value), (character) =>
+      character.charCodeAt(0),
+    );
+    if (b64(decoded) !== value) throw Error();
+    return decoded;
+  } catch {
+    throw Error("Invalid encrypted file encoding.");
+  }
 }
 export const fictional: FictionalDocument = {
   version: 1,
@@ -159,6 +175,12 @@ function unique(list: unknown[]) {
 export function validateDocument(value: unknown): FictionalDocument {
   exact(value, [
     ...(record(value) && Object.hasOwn(value, "revision") ? ["revision"] : []),
+    ...(record(value) && Object.hasOwn(value, "privateNotes")
+      ? ["privateNotes"]
+      : []),
+    ...(record(value) && Object.hasOwn(value, "corrections")
+      ? ["corrections"]
+      : []),
     "version",
     "synthetic",
     "profile",
@@ -171,14 +193,15 @@ export function validateDocument(value: unknown): FictionalDocument {
     value.version !== 1 ||
     value.synthetic !== true ||
     !record(value.profile) ||
-    value.profile.id !== "mira-vale" ||
+    (value.profile.id !== "mira-vale" && value.profile.id !== "nix-bell") ||
     !Array.isArray(value.memories) ||
     value.memories.length > 30 ||
     !Array.isArray(value.perspectives) ||
     value.perspectives.length > 10 ||
     !Array.isArray(value.checkpoints) ||
     value.checkpoints.length > 20 ||
-    JSON.stringify(value).length > 60000
+    JSON.stringify(value).length > 60000 ||
+    enc.encode(JSON.stringify(value)).length > 99984
   )
     throw new Error(
       "Only the bounded fictional version-1 fixture is supported",
@@ -192,6 +215,30 @@ export function validateDocument(value: unknown): FictionalDocument {
   )
     throw new Error("Invalid profile boundaries");
   value.profile.boundaries.forEach((boundary) => text(boundary, 1000));
+  if ("privateNotes" in value) {
+    if (!Array.isArray(value.privateNotes) || value.privateNotes.length > 10)
+      throw Error("Invalid private section.");
+    for (const item of value.privateNotes) {
+      exact(item, ["category", "detail"]);
+      text(item.category, 100);
+      text(item.detail, 1000);
+    }
+  }
+  if ("corrections" in value) {
+    if (!Array.isArray(value.corrections) || value.corrections.length > 20)
+      throw Error("Invalid edit history.");
+    for (const item of value.corrections) {
+      exact(item, ["memory", "original", "changedAt"]);
+      text(item.memory, 80);
+      text(item.original, 2000);
+      text(item.changedAt, 30);
+      if (
+        !value.memories.some((m) => m?.id === item.memory) ||
+        !Number.isFinite(Date.parse(item.changedAt))
+      )
+        throw Error("Unknown edited memory.");
+    }
+  }
   unique(value.memories);
   unique(value.perspectives);
   unique(value.checkpoints);
@@ -295,19 +342,94 @@ export async function encryptDocument(
     ciphertext: b64(new Uint8Array(ciphertext)),
   };
 }
+export type Transfer = Omit<EncryptedEnvelope, "version"> & {
+  version: 2;
+  slot: string;
+  revision: number;
+};
+export function generateSecret() {
+  return b64(crypto.getRandomValues(new Uint8Array(24)));
+}
+function header(slot: unknown, revision: unknown) {
+  if (
+    typeof slot !== "string" ||
+    !/^[a-f0-9]{32}$/.test(slot) ||
+    typeof revision !== "number" ||
+    !Number.isInteger(revision) ||
+    revision < 1 ||
+    revision > 2147483647
+  )
+    throw Error(
+      "Unknown encrypted envelope. Invalid transfer slot or revision.",
+    );
+  return {
+    version: 2,
+    synthetic: true,
+    format: "yaml-json-subset",
+    cipher: "AES-256-GCM",
+    kdf: "PBKDF2-SHA256",
+    iterations: 600000,
+    slot,
+    revision,
+  } as const;
+}
+export async function encryptTransfer(
+  value: unknown,
+  passphrase: string,
+  base?: Transfer,
+): Promise<Transfer> {
+  const document = validateDocument(value);
+  if (!document.revision)
+    throw Error("Open this profile before making a transfer.");
+  const meta = header(
+    base?.slot ??
+      Array.from(crypto.getRandomValues(new Uint8Array(16)), (n) =>
+        n.toString(16).padStart(2, "0"),
+      ).join(""),
+    (base?.revision ?? 0) + 1,
+  );
+  const salt = crypto.getRandomValues(new Uint8Array(16)),
+    iv = crypto.getRandomValues(new Uint8Array(12));
+  const key = await derive(passphrase, salt);
+  const ciphertext = await crypto.subtle.encrypt(
+    { name: "AES-GCM", iv, additionalData: enc.encode(JSON.stringify(meta)) },
+    key,
+    enc.encode(JSON.stringify(document)),
+  );
+  return {
+    ...meta,
+    salt: b64(salt),
+    iv: b64(iv),
+    ciphertext: b64(new Uint8Array(ciphertext)),
+  };
+}
 export function decodeEncryptedEnvelope(envelope: unknown) {
   if (
     !record(envelope) ||
-    envelope.version !== 1 ||
+    ![1, 2].includes(Number(envelope.version)) ||
     envelope.synthetic !== true ||
     envelope.cipher !== "AES-256-GCM" ||
     envelope.kdf !== "PBKDF2-SHA256" ||
     envelope.iterations !== 600000 ||
     envelope.format !== "yaml-json-subset"
   )
-    throw new Error(
-      "Unknown encrypted envelope. The original file is preserved.",
-    );
+    throw Error("Unknown encrypted envelope. The original file is preserved.");
+  const meta =
+    envelope.version === 2 ? header(envelope.slot, envelope.revision) : null;
+  if (!meta && envelope.version !== 1)
+    throw Error("Unsupported encrypted example.");
+  exact(envelope, [
+    "version",
+    "synthetic",
+    "format",
+    "cipher",
+    "kdf",
+    "iterations",
+    ...(meta ? ["slot", "revision"] : []),
+    "salt",
+    "iv",
+    "ciphertext",
+  ]);
   const salt = bytes(envelope.salt),
     iv = bytes(envelope.iv),
     ciphertext = bytes(envelope.ciphertext);
@@ -315,34 +437,86 @@ export function decodeEncryptedEnvelope(envelope: unknown) {
     salt.length !== 16 ||
     iv.length !== 12 ||
     ciphertext.length > 100000 ||
-    ciphertext.length < 16
+    ciphertext.length < 17
   )
-    throw new Error("Invalid encryption parameters");
-  return { salt, iv, ciphertext };
+    throw Error("Invalid encryption parameters");
+  const additionalData = enc.encode(
+    meta ? JSON.stringify(meta) : "portable-ai-state:v1:synthetic",
+  );
+  const transfer = meta
+    ? { ...meta, salt: b64(salt), iv: b64(iv), ciphertext: b64(ciphertext) }
+    : undefined;
+  return { salt, iv, ciphertext, additionalData, transfer };
+}
+export function parseEncryptedFile(raw: string) {
+  if (raw.length > 200000)
+    throw Error("Choose an encrypted example file smaller than 200 KB.");
+  let data: unknown;
+  try {
+    data = JSON.parse(raw);
+  } catch {
+    throw Error("Choose a valid Carry / forward encrypted JSON file.");
+  }
+  const { transfer } = decodeEncryptedEnvelope(data);
+  if (transfer && JSON.stringify(transfer) !== raw)
+    throw Error(
+      "Choose the original transfer file without formatting or extra fields.",
+    );
+  return transfer ?? data;
 }
 export async function decryptDocument(
   envelope: unknown,
   passphrase: string,
 ): Promise<FictionalDocument> {
-  const { salt, iv, ciphertext } = decodeEncryptedEnvelope(envelope);
+  const { salt, iv, ciphertext, additionalData, transfer } =
+    decodeEncryptedEnvelope(envelope);
   try {
     const key = await derive(passphrase, salt);
     const plaintext = await crypto.subtle.decrypt(
-      {
-        name: "AES-GCM",
-        iv,
-        additionalData: enc.encode("portable-ai-state:v1:synthetic"),
-      },
+      { name: "AES-GCM", iv, additionalData },
       key,
       ciphertext,
     );
-    const document: unknown = JSON.parse(dec.decode(plaintext));
-    return validateDocument(document);
+    const raw = dec.decode(plaintext);
+    const document = validateDocument(JSON.parse(raw));
+    if (transfer && (!document.revision || JSON.stringify(document) !== raw))
+      throw Error();
+    return document;
   } catch {
     throw new Error(
       "Could not unlock this file. Check the passphrase; modified ciphertext is rejected.",
     );
   }
+}
+export function correctMemory(value: unknown, id: string, replacement: string) {
+  const doc = validateDocument(value);
+  const old = doc.memories.find((m) => m.id === id);
+  validateChange({
+    kind: "fact",
+    source: "owner",
+    sensitive: false,
+    text: replacement,
+  });
+  if (!old || old.text === replacement.trim())
+    throw Error("Choose a memory and enter a different correction.");
+  return validateDocument({
+    ...doc,
+    revision: crypto.randomUUID(),
+    corrections: [
+      ...(doc.corrections ?? []),
+      { memory: id, original: old.text, changedAt: new Date().toISOString() },
+    ],
+    memories: doc.memories.map((m) =>
+      m.id !== id
+        ? m
+        : {
+            ...m,
+            text: replacement.trim(),
+            source: "Fictional owner correction",
+            confidence: "confirmed-fiction",
+          },
+    ),
+  });
 }
 export function disclosure(value: unknown, ids: string[]) {
   const document = validateDocument(value);
@@ -381,7 +555,11 @@ export function selectedDocument(
   return {
     version: 1,
     synthetic: true,
-    profile: { id: "mira-vale", ...profile, identity: "" },
+    profile: {
+      id: validateDocument(value).profile.id,
+      ...profile,
+      identity: "",
+    },
     memories: selectedMemories,
     perspectives: [],
     checkpoints: [],
@@ -578,7 +756,9 @@ export function bootstrap(value: unknown, ids: string[], extras: ExtraPicks) {
     perspectives: subset.perspectives,
     reviewedNotes: subset.checkpoints,
     instruction:
-      "You are the assistant. Mira is the fictional owner. " +
+      (doc.profile.id === "nix-bell"
+        ? "You are the assistant. Nix is the fictional owner. "
+        : "You are the assistant. Mira is the fictional owner. ") +
       (extras.identity && subset.profile.identity === fictional.profile.identity
         ? "Mira is the museum maker. "
         : "") +

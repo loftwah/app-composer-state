@@ -122,6 +122,7 @@ export async function checkHandoff(page) {
   await reopen();
   assert.equal(await memories.count(), 4);
   await q("lock").click();
+  page.once("dialog",d=>d.accept());
   await q("forget").click();
   await page.waitForFunction(()=>!document.querySelector("#import").disabled);
   assert.equal(await q("passphrase").isDisabled(), true);

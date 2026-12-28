@@ -301,3 +301,15 @@ body > button.performance-open {position:static; display:block; margin:0 auto 24
 #proposal-status:focus{outline:3px solid var(--focus);outline-offset:4px}
 #sensitive-warning,#proposal-status[data-conflict]{padding:1rem;border-left:3px solid var(--accent);background:var(--surface)}
 #note-choices{margin-block:1.5rem}
+
+.folio {margin-block:18px;padding-block:12px;border-top:1px solid var(--control);overflow-wrap:anywhere}
+.folio summary {min-height:44px;padding-block:10px;font-weight:650}
+.folio select {display:block;width:100%;border:1px solid var(--control);border-radius:6px;background:var(--surface);color:inherit;font:inherit;padding:10px;margin-block:8px 16px;min-height:44px}
+.folio li {padding:4px 0 8px}
+.folio h3 {margin-top:4px}
+.folio :is(button,textarea){max-width:100%;white-space:normal}
+#transfer-panel .file-layout {margin-top:14px}
+#transfer-state {font-size:1.25rem}
+#transfer-result,#generated {overflow-wrap:anywhere}
+#private-list p {padding:10px 0;border-bottom:1px solid var(--control);margin:0}
+#memories:has(.memory:nth-child(8)){max-height:min(75vh,44rem);overflow:auto;padding:6px}

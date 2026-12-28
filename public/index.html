@@ -155,16 +155,24 @@
           <div><h2 id="profile-title">Start with Mira.</h2><p id="identity">Open the example to read Mira’s fictional memories.</p><p class="small" id="profile-devices">Try the example on desktop or phone. To switch devices, take the encrypted file with you. Your browser must be able to save and open files.</p></div>
           <div class="actions vault-opening-actions"><button id="fixture" aria-describedby="profile-devices" disabled>Open Mira’s example</button><button id="lock" class="secondary" disabled>Close this profile</button></div>
         </div>
+        <details id="more-examples" class="folio"><summary>Try a longer story or a different owner</summary>
+          <div class="file-layout"><div><h3>Mira and Thimble</h3><p>Follow three years of museum work, a greenhouse rota and a disputed print run. Find the missing maps and see what changed.</p><button id="long-example" disabled>Open Mira’s three years</button></div>
+          <div><h3>Nix and Ink</h3><p>Open a separate print shop. The printer has two notes and a private ledger. Nothing from Mira follows along.</p><button class="secondary" id="shop-example" disabled>Open the print shop</button></div></div>
+        </details>
         <p id="message" class="feedback" role="status" aria-live="polite">The example stays in this browser. You choose what leaves it.</p>
+        <details id="private-pages" class="folio" hidden><summary id="private-count">Private pages</summary>
+          <p>Invented markers and earlier wording stay out of assistant handoffs and selection files. A whole profile or transfer includes them under encryption.</p>
+          <div id="private-list"></div>
+        </details>
         <details id="perspective-details"><summary>Other fictional perspectives</summary><div id="perspectives"><p>Open the example to read the teacher, visitor and archivist’s views.</p></div></details>
       </section>
       <section id="choose-memories" class="work-section" aria-labelledby="choose-title">
         <h2 id="choose-title">Choose what to share.</h2>
-        <p>Choose at least one memory. The handoff includes Mira’s name, voice, boundaries and revision. You can add her role, a perspective or a reviewed note.</p>
+        <p>Choose at least one memory. The handoff includes the owner’s name, voice, boundaries and revision. You can add her role, a perspective or a reviewed note.</p>
         <div class="selection-layout">
           <div>
             <div class="memory-heading">
-              <h3>Mira’s memories</h3>
+              <h3 id="memory-title">Mira’s memories</h3>
               <a href="#selection-count" id="review-picks" hidden>Review selection</a>
             </div>
             <div id="filter-tools" hidden>
@@ -173,7 +181,14 @@
               <p role="status" class="small" id="matches"></p>
             </div>
             <img id="empty-art" src="/brand/carry-forward-art-v4-480.webp" alt="" width="96" height="96" loading="lazy">
-            <label class="inline" id="identity-choice" hidden><input type="checkbox" id="include-identity" autocomplete="off"> Include Mira’s role and background</label>
+            <label class="inline" id="identity-choice" hidden><input type="checkbox" id="include-identity" autocomplete="off"> Include the owner’s role and background</label>
+            <details id="correction" class="folio" hidden>
+              <summary>Correct a memory</summary>
+              <label for="edit-memory">Memory</label><select id="edit-memory"></select>
+              <label for="edit-text">Replacement text</label><textarea id="edit-text" maxlength="400" rows="4" autocomplete="off"></textarea>
+              <p class="small">Keep the original on a private page. A correction starts a new revision and clears sharing approval. Enter invented facts only.</p>
+              <button id="apply-edit" disabled>Keep correction</button><p id="edit-status" role="status"></p>
+            </details>
             <div id="memories" class="memory-list"><p class="empty">Open Mira’s example above to choose from her memories.</p></div>
             <div id="note-choices" hidden>
               <h3>Resume from a reviewed note</h3>
@@ -247,12 +262,14 @@
           <div>
             <label for="passphrase">Example passphrase</label><input id="passphrase" type="password" minlength="16" maxlength="512" autocomplete="off" aria-describedby="passphrase-help" placeholder="quiet-otter-lantern-42" disabled>
             <p id="passphrase-help" class="small">At least 16 characters; a made-up phrase is safest.</p>
+            <div class="actions"><button id="generate" class="secondary" disabled>Generate a passphrase</button><button id="reveal" class="secondary" disabled>Show passphrase</button></div>
+            <p class="small" id="generated" role="status"></p>
             <label class="inline"><input id="remember" type="checkbox" disabled> Keep an encrypted copy on this device for next time.</label>
             <div class="actions">
               <button id="encrypt-selection" disabled>Download encrypted selection</button>
               <button id="encrypt" class="secondary" disabled>Download whole profile</button>
             </div>
-            <p class="small">The saved copy option applies to the whole profile download.</p>
+            <p class="small">The saved copy option applies to Download whole profile. This makes a standalone file. Use the transfer below to keep a shared revision number.</p>
           </div>
           <div class="restore-panel">
             <h3>Already have a saved file?</h3>
@@ -270,6 +287,20 @@
 
           </div>
         </div>
+        <details id="transfer-panel" class="folio"><summary>Move the whole profile to another device</summary>
+          <div class="file-layout"><div>
+          <h3 id="transfer-state">Open a fictional profile first</h3>
+          <p id="transfer-detail">A transfer is an encrypted backup with a random file ID and a revision number. Both are visible. The name and contents stay encrypted.</p>
+          <p>Enter or generate a <a href="#passphrase">passphrase</a> and keep it separately before downloading. This page cannot recover it. Nothing uploads from here.</p>
+          <div class="actions"><button id="transfer" disabled>Download transfer</button><button id="transfer-backup" class="secondary" disabled>Download identical backup</button></div>
+          <p id="transfer-result" role="status"></p>
+          <button class="secondary" id="transfer-confirm" hidden>I kept the file and passphrase</button></div>
+          <div><h3>Continue on another device</h3>
+          <ol><li>Move the file separately from the passphrase.</li><li>Choose the file under <a href="#import">Open an encrypted example file</a>. Enter its passphrase and reopen it.</li><li>After editing, download the next revision. Keep the previous file until you can reopen the new one.</li></ol>
+          <p>For the optional signed-in route, <a href="https://composer.loftwah.com/_emdash/admin/plugins/composer-stacks/workspaces#carry-transfer" rel="noopener noreferrer" target="_blank">open Carry transfer in Composer</a>. Choose only the transfer file there. Never enter your passphrase on Composer.</p>
+          <p>Another copy ahead? Keep both files. Reopen the latest accepted transfer and review your edits before applying them again. The browser cannot see revisions on other devices.</p>
+          </div></div>
+        </details>
         <p id="file-feedback" class="feedback" tabindex="-1">Try downloading, closing the profile and reopening your file with the same passphrase.</p>
         <details class="checkpoint-details"><summary>Keep a note for next time</summary>
           <p class="small">Add an invented update to Mira’s profile. Notes are included when you download the whole profile.</p>

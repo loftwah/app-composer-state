@@ -189,6 +189,7 @@ export async function checkRevisionRace(page) {
     await page.click("#lock");
     assert.equal(await page.locator("#checkpoints input").count(), 1);
     await page.check("#remember");
+    page.once("dialog", d=>d.accept());
     await save(page, "encrypt");
     const latest = await stored(page);
     assert.notEqual(latest, original);
@@ -204,6 +205,7 @@ export async function checkRevisionRace(page) {
     assert.equal(await stored(other), latest);
   } finally {
     await other.close();
+    page.once("dialog",d=>d.accept());
     await page.click("#forget");
     await page.waitForFunction((k) => localStorage.getItem(k) === null, key);
   }

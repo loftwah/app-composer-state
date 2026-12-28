@@ -1,5 +1,9 @@
 import {
   fictional,
+  parseEncryptedFile,
+  correctMemory,
+  generateSecret,
+  encryptTransfer,
   encryptDocument,
   decodeEncryptedEnvelope,
   decryptDocument,
@@ -10,7 +14,8 @@ import {
   reviewedCheckpoint,
   approvedSubset,
 } from "./vault.mjs";
-import type { FictionalDocument } from "./vault.mjs";
+import { yearbook, printShop } from "./yearbook.mjs";
+import type { FictionalDocument, Transfer } from "./vault.mjs";
 type Scope = "file" | "share";
 let current: FictionalDocument | null = null;
 let envelope: unknown = null;
@@ -18,6 +23,51 @@ let fromDevice = false;
 // The selected download can change without replacing the open document.
 let openedFromDevice = false;
 let pendingRevision = false;
+let transferBase: Transfer | undefined;
+let baseRevision: string | undefined;
+let prepared: { file: Transfer; revision: string } | undefined;
+function resetTransfer(file?: Transfer) {
+  transferBase = file;
+  baseRevision = file ? current?.revision : undefined;
+  prepared = undefined;
+  $("transfer-result").textContent = "";
+}
+function wipeSecret() {
+  input("passphrase").value = "";
+  input("passphrase").type = "password";
+  button("reveal").textContent = "Show passphrase";
+  $("generated").textContent = "";
+}
+const editor = $("edit-memory") as HTMLSelectElement;
+function showPrivate() {
+  const list = $("private-list");
+  list.replaceChildren();
+  if (!current || !($("private-pages") as HTMLDetailsElement).open) return;
+  const entries = [
+    ...(current.privateNotes ?? []).map((n) => n.category + " · " + n.detail),
+    ...(current.corrections ?? []).map(
+      (c) =>
+        new Date(c.changedAt).toLocaleString() +
+        " · " +
+        current?.memories.find((m) => m.id === c.memory)?.subject +
+        " · " +
+        c.original,
+    ),
+  ];
+  for (const item of entries) {
+    const row = document.createElement("p");
+    row.textContent = item;
+    list.append(row);
+  }
+}
+$("private-pages").addEventListener("toggle", showPrivate);
+function showCorrection() {
+  const entry = current?.memories.find((m) => m.id === editor.value);
+  textarea("edit-text").value = entry?.text ?? "";
+  $("edit-status").textContent = "";
+}
+editor.onchange = showCorrection;
+
 function canReplace() {
   return (
     !pendingRevision ||
@@ -58,7 +108,7 @@ function resetInputs() {
   input("provider").value = "";
   $("next-save").hidden = true;
   clearReview();
-  input("passphrase").value = "";
+  wipeSecret();
   input("remember").checked = false;
   textarea("checkpoint").value = "";
 }
@@ -139,6 +189,44 @@ function syncControls() {
   const count = selected().length,
     phrase = input("passphrase").value;
   button("fixture").disabled = busy;
+  button("long-example").disabled = button("shop-example").disabled = busy;
+  button("apply-edit").disabled =
+    editor.disabled =
+    textarea("edit-text").disabled =
+      busy || !current;
+  button("generate").disabled = busy || !current;
+  button("reveal").disabled = busy || !phrase;
+  const file = prepared?.file ?? transferBase;
+  const changed = Boolean(
+    current &&
+    (!file || (prepared?.revision ?? baseRevision) !== current.revision),
+  );
+  button("transfer").disabled =
+    busy || !current || !changed || !!prepared || phrase.length < 16;
+  button("transfer-backup").disabled = busy || !file;
+  button("transfer-confirm").disabled = busy;
+  button("transfer-confirm").hidden = !prepared;
+  $("transfer-state").textContent = !current
+    ? "Open a fictional profile first"
+    : file
+      ? "File " +
+        file.slot.slice(0, 8) +
+        " · revision " +
+        file.revision +
+        (prepared
+          ? " · confirm your download"
+          : changed
+            ? " · edits pending"
+            : " · ready to back up")
+      : "Start a new transfer";
+  button("transfer").textContent = transferBase
+    ? "Download revision " + (transferBase.revision + 1)
+    : "Download transfer";
+  button("transfer-backup").textContent =
+    changed && file
+      ? "Back up revision " + file.revision + " without new edits"
+      : "Download identical backup";
+
   button("lock").disabled = busy || !current;
   input("passphrase").disabled = busy || (!current && !envelope);
   input("remember").disabled = busy || !current;
@@ -343,6 +431,25 @@ button("clear-selection").onclick = () => {
   checks[0]?.focus();
 };
 function render(retained: string[] = []) {
+  $("memory-title").textContent =
+    current?.profile.id === "nix-bell" ? "Nix’s memories" : "Mira’s memories";
+  const count =
+    (current?.privateNotes?.length ?? 0) + (current?.corrections?.length ?? 0);
+  $("private-pages").hidden = !count;
+  $("private-count").textContent =
+    count +
+    " private " +
+    (count === 1 ? "page" : "pages") +
+    " · never in a selection";
+  ($("private-pages") as HTMLDetailsElement).open = false;
+  showPrivate();
+  $("correction").hidden = !current?.memories.length;
+  ($("correction") as HTMLDetailsElement).open = false;
+  editor.replaceChildren(
+    ...(current?.memories ?? []).map((m) => new Option(m.subject, m.id)),
+  );
+  showCorrection();
+
   clearReview();
   $("return").hidden = !current;
   $("revision").textContent = current
@@ -357,7 +464,10 @@ function render(retained: string[] = []) {
             {
               kind: "question",
               source: "assistant",
-              text: "Which format should Mira test first?",
+              text:
+                current.profile.id === "nix-bell"
+                  ? "Which proof needs a second look?"
+                  : "Which format should Mira test first?",
               sensitive: false,
             },
           ],
@@ -380,7 +490,7 @@ function render(retained: string[] = []) {
   $("profile-title").textContent = current?.profile.name ?? "Start with Mira.";
   $("identity").textContent = current
     ? current.profile.identity ||
-      "This file contains a selection from Mira’s profile."
+      "This file contains a selection from the fictional profile."
     : "Open the example to read Mira’s fictional memories.";
   if (!current) {
     const empty = document.createElement("p");
@@ -463,20 +573,72 @@ async function bounded(action: () => Promise<void>, scope: Scope = "file") {
     syncControls();
   }
 }
-button("fixture").onclick = () => {
-  if (!canReplace()) return;
+function example(profile: FictionalDocument) {
+  if (busy || !canReplace()) return;
   openedFromDevice = pendingRevision = false;
-  current = openRevision(structuredClone(fictional));
+  current = profile;
+  resetTransfer();
   resetInputs();
   render();
+  $("file-feedback").textContent = "";
   showMessage(
-    "Mira’s example is open. Choose a memory below; nothing has been shared.",
+    profile.profile.name +
+      "’s example is open. Choose a memory below. Nothing has been shared.",
   );
+}
+button("fixture").onclick = () =>
+  example(openRevision(structuredClone(fictional)));
+button("long-example").onclick = () => example(yearbook());
+button("shop-example").onclick = () => example(printShop());
+button("generate").onclick = () => {
+  if (!current || busy) return;
+  if (
+    input("passphrase").value &&
+    !confirm(
+      "Replace the passphrase in this field? This cannot change any existing file.",
+    )
+  )
+    return;
+  wipeSecret();
+  input("passphrase").value = generateSecret();
+  $("generated").textContent =
+    "Show the new passphrase and keep it separately before downloading. This field clears on download.";
+  syncControls();
+};
+button("reveal").onclick = () => {
+  const field = input("passphrase");
+  field.type = field.type === "password" ? "text" : "password";
+  button("reveal").textContent =
+    field.type === "password" ? "Show passphrase" : "Hide passphrase";
+};
+button("apply-edit").onclick = () => {
+  if (!current || busy) return;
+  try {
+    if (openedFromDevice && !copyIsCurrent())
+      throw Error("Another tab changed this copy. Reopen it before editing.");
+    const text = textarea("edit-text").value,
+      phrase = input("passphrase").value;
+    if (phrase.length >= 16 && text.includes(phrase))
+      throw Error("Leave the passphrase out of your correction.");
+    current = correctMemory(current, editor.value, text);
+    pendingRevision = true;
+    render([]);
+    $("next-save").hidden = false;
+    showMessage(
+      "Correction kept in this tab. The previous wording is private. Encrypt the profile before closing it.",
+      "file",
+    );
+    input("filter").focus();
+  } catch (e) {
+    $("edit-status").textContent =
+      e instanceof Error ? e.message : "Review your correction.";
+  }
 };
 button("lock").onclick = () => {
   if (!canReplace()) return;
   openedFromDevice = pendingRevision = false;
   current = null;
+  resetTransfer();
   resetInputs();
   render();
   input("import").value = "";
@@ -489,7 +651,7 @@ button("lock").onclick = () => {
   button("fixture").focus();
 };
 function downloadEncrypted(value: unknown, filename: string) {
-  const blob = new Blob([JSON.stringify(value, null, 2)], {
+  const blob = new Blob([JSON.stringify(value)], {
     type: "application/json",
   });
   const url = URL.createObjectURL(blob);
@@ -497,21 +659,71 @@ function downloadEncrypted(value: unknown, filename: string) {
   link.href = url;
   link.download = filename;
   link.click();
-  URL.revokeObjectURL(url);
-  input("passphrase").value = "";
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  wipeSecret();
 }
+button("transfer").onclick = () =>
+  bounded(async () => {
+    if (!current?.revision || prepared) return;
+    if (openedFromDevice && !copyIsCurrent()) return;
+    const file = await encryptTransfer(
+      current,
+      input("passphrase").value,
+      transferBase,
+    );
+    prepared = { file, revision: current.revision };
+    pendingRevision = true;
+    setDownload(file);
+    downloadEncrypted(file, "carry-transfer.state.enc.json");
+    $("transfer-result").textContent =
+      "Check that revision " +
+      file.revision +
+      " arrived. Confirm only when you have the file and its passphrase. Use the backup button to retry.";
+  });
+button("transfer-backup").onclick = () => {
+  const file = prepared?.file ?? transferBase;
+  if (file && !busy) downloadEncrypted(file, "carry-transfer.state.enc.json");
+  syncControls();
+};
+button("transfer-confirm").onclick = () => {
+  if (!current || !prepared || busy) return;
+  transferBase = prepared.file;
+  baseRevision = prepared.revision;
+  prepared = undefined;
+  pendingRevision = current.revision !== baseRevision;
+  $("transfer-result").textContent =
+    "Copy confirmed on this device only. " +
+    (pendingRevision
+      ? "Your later edits still need a new transfer."
+      : "Reopen the file on the other device before deleting anything.");
+  $("next-save").hidden = !pendingRevision;
+  syncControls();
+};
 button("encrypt").onclick = () =>
   bounded(async () => {
     if (!current) throw new Error("Open Mira’s example first.");
     setDownload(await encryptDocument(current, input("passphrase").value));
     downloadEncrypted(envelope, "carry-forward.state.enc.json");
-    pendingRevision = false;
+    pendingRevision = !!prepared;
     $("next-save").hidden = true;
     if (current.checkpoints.length)
       clearReview(
         "Whole profile encrypted. Confirm the file arrived before closing this page.",
       );
     if (input("remember").checked) {
+      if (
+        savedCopy &&
+        copyIsCurrent() &&
+        !confirm(
+          "Replace the encrypted copy saved on this device? Your previous downloads remain separate.",
+        )
+      ) {
+        showMessage(
+          "Device copy unchanged. Check the new download separately.",
+          "file",
+        );
+        return;
+      }
       try {
         if (
           !(await updateDevice(() => {
@@ -554,29 +766,21 @@ input("import").onchange = () =>
   bounded(async () => {
     const f = input("import").files?.[0];
     if (!f) return;
-    if (!canReplace()) {
-      input("import").value = "";
-      return;
-    }
+
     // A rejected replacement must never silently reopen the previous file.
     envelope = null;
     fromDevice = false;
-    input("passphrase").value = "";
+    wipeSecret();
     if (f.size > 200000)
       throw new Error("Choose an encrypted example file smaller than 200 KB.");
-    const text = await f.text();
-    let imported: unknown;
-    try {
-      imported = JSON.parse(text);
-    } catch {
-      throw new Error("Choose a valid Carry / forward encrypted JSON file.");
-    }
-    decodeEncryptedEnvelope(imported);
-    envelope = imported;
-    openedFromDevice = pendingRevision = false;
-    current = null;
+    const raw = new TextDecoder("utf-8", {
+      fatal: true,
+      ignoreBOM: true,
+    }).decode(await f.arrayBuffer());
+    envelope = parseEncryptedFile(raw);
     resetInputs();
-    render();
+    input("consent").checked = false;
+    preview();
     showMessage(
       "File opened in this browser. Enter its original passphrase, then choose Reopen encrypted profile. Nothing was uploaded.",
       "file",
@@ -586,9 +790,25 @@ button("unlock").onclick = () =>
   bounded(async () => {
     if (!envelope) throw new Error("Choose an encrypted example file first.");
     if (!canReplace()) return;
-    current = openRevision(
+    const opened = openRevision(
       await decryptDocument(envelope, input("passphrase").value),
     );
+    const transfer = decodeEncryptedEnvelope(envelope).transfer;
+    const old = prepared?.file ?? transferBase;
+    if (
+      current &&
+      transfer &&
+      old &&
+      transfer.slot === old.slot &&
+      transfer.revision <= old.revision &&
+      transfer.ciphertext !== old.ciphertext &&
+      !confirm(
+        "This file is older or conflicts with your open revision. Inspect it instead? Keep both downloads. Nothing merges automatically.",
+      )
+    )
+      return;
+    current = opened;
+    resetTransfer(transfer);
     openedFromDevice = fromDevice;
     pendingRevision = false;
     resetInputs();
@@ -601,6 +821,13 @@ button("unlock").onclick = () =>
 button("forget").onclick = () =>
   bounded(async () => {
     try {
+      if (
+        !copyIsCurrent() ||
+        !confirm(
+          "Remove the encrypted copy from this device? You will need a downloaded file and its passphrase to recover it.",
+        )
+      )
+        return;
       if (!(await updateDevice(() => localStorage.removeItem(key)))) return;
       openedFromDevice = false;
       lastSeenCopy = null;
@@ -609,7 +836,7 @@ button("forget").onclick = () =>
       if (fromDevice) {
         envelope = null;
         fromDevice = false;
-        input("passphrase").value = "";
+        wipeSecret();
       }
       syncControls();
       showMessage(
@@ -667,6 +894,9 @@ button("checkpoint-save").onclick = () => {
     if (textarea("checkpoint").value.trim().startsWith("{"))
       throw Error("Review a checkpoint in the conversation section above.");
     if (openedFromDevice && !copyIsCurrent()) return;
+    const phrase = input("passphrase").value;
+    if (phrase.length >= 16 && textarea("checkpoint").value.includes(phrase))
+      throw Error("Leave the passphrase out of your note.");
     current = reviewedCheckpoint(current, textarea("checkpoint").value);
     pendingRevision = true;
     textarea("checkpoint").value = "";
@@ -829,8 +1059,7 @@ function chooseSavedCopy() {
         );
       return false;
     }
-    const parsed: unknown = JSON.parse(saved);
-    decodeEncryptedEnvelope(parsed);
+    const parsed = parseEncryptedFile(saved);
     envelope = parsed;
     fromDevice = true;
     input("import").value = "";

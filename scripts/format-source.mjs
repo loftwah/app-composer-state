@@ -14,6 +14,7 @@ const files = [
   "src/browser/navigation.ts",
   "src/browser/client.mts",
   "src/browser/vault.mts",
+  "src/browser/yearbook.mts",
   "scripts/build-source.mjs",
   "scripts/format-source.mjs",
   "tsconfig.json",
