@@ -3,19 +3,61 @@ import {
   encryptDocument,
   decodeEncryptedEnvelope,
   decryptDocument,
-  disclosure,
+  bootstrap,
+  openRevision,
+  parseProposal,
+  applyProposal,
   reviewedCheckpoint,
-  selectedDocument,
+  approvedSubset,
 } from "./vault.mjs";
 import type { FictionalDocument } from "./vault.mjs";
 type Scope = "file" | "share";
 let current: FictionalDocument | null = null;
 let envelope: unknown = null;
 let fromDevice = false;
+// The selected download can change without replacing the open document.
+let openedFromDevice = false;
+let pendingRevision = false;
+function canReplace() {
+  return (
+    !pendingRevision ||
+    confirm(
+      "Discard the approved changes in this open profile? Cancel to encrypt the whole profile first.",
+    )
+  );
+}
+window.addEventListener("beforeunload", (event) => {
+  if (pendingRevision) {
+    event.preventDefault();
+    event.returnValue = "";
+  }
+});
+async function updateDevice(change: () => void) {
+  return navigator.locks.request(key, () => {
+    if (!copyIsCurrent()) return false;
+    change();
+    return true;
+  });
+}
+
 const useSaved = document.querySelector<HTMLButtonElement>("#use-saved");
 const deviceStatus = document.getElementById("device-status");
 
+let review: { raw: string; sender: string; revision: string } | null = null;
+function clearReview(
+  message = "No changes selected. The profile stays as it is.",
+) {
+  review = null;
+  $("proposal-diff").replaceChildren();
+  $("proposal-status").textContent = message;
+  $("proposal-status").removeAttribute("data-conflict");
+  button("accept-proposal").disabled = true;
+}
 function resetInputs() {
+  textarea("proposal").value = "";
+  input("provider").value = "";
+  $("next-save").hidden = true;
+  clearReview();
   input("passphrase").value = "";
   input("remember").checked = false;
   textarea("checkpoint").value = "";
@@ -65,6 +107,29 @@ const selected = () =>
   [
     ...document.querySelectorAll<HTMLInputElement>("#memories input:checked"),
   ].map((c) => c.value);
+const checked = (group: string) =>
+  Array.from(
+    document.querySelectorAll<HTMLInputElement>("#" + group + " input:checked"),
+    (el) => el.value,
+  );
+const extras = () => ({
+  identity: input("include-identity").checked,
+  checkpoints: checked("checkpoints"),
+  perspectives: checked("perspectives"),
+});
+const sensitive = () =>
+  Boolean(
+    document.querySelector(
+      "#checkpoints input[data-sensitive]:checked,#perspectives input:checked",
+    ),
+  );
+const approvedSelection = () =>
+  input("consent").checked &&
+  (!sensitive() || input("sensitive-consent").checked);
+function shareText() {
+  if (!current || !selected().length) return "";
+  return JSON.stringify(bootstrap(current, selected(), extras()), null, 2);
+}
 function showMessage(value: unknown, scope?: Scope) {
   const text = value instanceof Error ? value.message : String(value);
   $("message").textContent = text;
@@ -93,9 +158,22 @@ function syncControls() {
         : current
           ? "Close this profile to switch to the saved copy. Removing the copy leaves the open profile alone."
           : "Use the saved copy instead of a file. Removing it leaves your downloads alone.";
-  button("clear-selection").disabled = busy || !count;
+  button("clear-selection").disabled = busy || !current;
+  button("inspect-proposal").disabled =
+    busy ||
+    !current ||
+    !input("provider").value.trim() ||
+    !textarea("proposal").value.trim();
+  button("discard-proposal").disabled = busy;
+  button("accept-proposal").disabled =
+    busy || !review || !checked("proposal-diff").length;
+  input("provider").disabled =
+    textarea("proposal").disabled =
+    input("include-identity").disabled =
+      busy || !current;
+  input("sensitive-consent").disabled = busy || !count || !sensitive();
   input("consent").disabled = busy || !current || !count;
-  const approved = Boolean(current && count && input("consent").checked);
+  const approved = Boolean(current && count && approvedSelection());
   $("file-map").hidden = false;
   $("selection-target").setAttribute(
     "href",
@@ -111,7 +189,7 @@ function syncControls() {
       " of " +
       current?.memories.length +
       (approved
-        ? " reviewed. Notes stay out."
+        ? " reviewed. Check the preview for extras."
         : " selected. Review before sharing.");
   $("profile-state").textContent = current
     ? current.memories.length +
@@ -135,7 +213,7 @@ function syncControls() {
   button("checkpoint-save").disabled =
     busy || !current || !textarea("checkpoint").value.trim();
   for (const input of document.querySelectorAll<HTMLInputElement>(
-    "#memories input",
+    "#memories input, #perspectives input, #checkpoints input, #proposal-diff input",
   ))
     input.disabled = busy;
 }
@@ -147,7 +225,10 @@ function preview() {
   $("selection-help").textContent = ids.length
     ? "Review the memories and profile details for your handoff."
     : "The exact text you approve appears here.";
-  const handoff = current && ids.length ? disclosure(current, ids) : null;
+  const picks = extras();
+  $("sensitive-warning").hidden = !sensitive();
+  input("sensitive-consent").checked = false;
+  const handoff = current && ids.length ? bootstrap(current, ids, picks) : null;
   $("disclosure-preview").textContent = handoff
     ? JSON.stringify(handoff, null, 2)
     : "Your selection will appear here.";
@@ -161,11 +242,22 @@ function preview() {
       item.textContent = memory.subject;
       $("included-memories").append(item);
     }
+    for (const label of [
+      ...(picks.identity ? ["Role and background"] : []),
+      ...handoff.perspectives.map((p) => p.role),
+      ...handoff.reviewedNotes.map((n) => "Note · " + n.source),
+    ]) {
+      const item = document.createElement("li");
+      item.textContent = label;
+      $("included-memories").append(item);
+    }
     const excluded = current.memories.length - handoff.selectedMemories.length;
     const omitted = [
       excluded && (excluded === 1 ? "1 memory" : excluded + " memories"),
-      current.perspectives.length && "other perspectives",
-      current.checkpoints.length && "notes",
+      !picks.identity && current.profile.identity && "background",
+      current.perspectives.length > picks.perspectives.length &&
+        "other perspectives",
+      current.checkpoints.length > picks.checkpoints.length && "notes",
     ].filter((part): part is string => typeof part === "string");
     $("left-out").textContent = omitted.length
       ? "This selection leaves out " +
@@ -219,6 +311,11 @@ $("memories").onchange = () => {
   filterMemories();
   preview();
 };
+$("perspectives").onchange =
+  $("checkpoints").onchange =
+  input("include-identity").onchange =
+    preview;
+input("sensitive-consent").onchange = syncControls;
 input("passphrase").oninput = syncControls;
 textarea("checkpoint").oninput = syncControls;
 input("consent").onchange = () => {
@@ -235,12 +332,41 @@ input("consent").onchange = () => {
 };
 button("clear-selection").onclick = () => {
   const checks = document.querySelectorAll<HTMLInputElement>("#memories input");
-  for (const check of checks) check.checked = false;
+  for (const check of document.querySelectorAll<HTMLInputElement>(
+    "#memories input,#perspectives input,#checkpoints input,#include-identity",
+  ))
+    check.checked = false;
   clearFilter();
   preview();
   checks[0]?.focus();
 };
 function render(retained: string[] = []) {
+  clearReview();
+  $("return").hidden = !current;
+  $("revision").textContent = current
+    ? "Open revision " + current.revision
+    : "";
+  $("template").textContent = current
+    ? JSON.stringify(
+        {
+          format: "carry.checkpoint/1",
+          baseRevision: current.revision,
+          changes: [
+            {
+              kind: "question",
+              source: "assistant",
+              text: "Which format should Mira test first?",
+              sensitive: false,
+            },
+          ],
+        },
+        null,
+        2,
+      )
+    : "";
+  $("identity-choice").hidden = !current?.profile.identity;
+  input("include-identity").checked = false;
+  $("note-choices").hidden = !current?.checkpoints.length;
   $("empty-art").hidden = Boolean(current);
   $("filter-tools").hidden = !current || current.memories.length < 2;
   clearFilter();
@@ -288,17 +414,27 @@ function render(retained: string[] = []) {
     label.append(check, content);
     $("memories").append(label);
   }
-  for (const p of current.perspectives) {
-    const el = document.createElement("p"),
-      name = document.createElement("strong");
-    name.textContent = p.role + ". ";
-    el.append(name, document.createTextNode(p.view));
-    $("perspectives").append(el);
-  }
-  for (const p of current.checkpoints) {
-    const el = document.createElement("p");
-    el.textContent = "Reviewed here: " + p.text;
-    $("checkpoints").append(el);
+  for (const p of current.perspectives)
+    $("perspectives").append(
+      choice(
+        p.id,
+        p.role,
+        p.view,
+        "Sensitive fictional perspective · optional",
+        true,
+      ),
+    );
+  for (const note of current.checkpoints) {
+    const a = note.attribution;
+    $("checkpoints").append(
+      choice(
+        note.id,
+        a ? note.source + " · " + a.kind : "Local note",
+        note.text,
+        a ? provenance(a.origin, a.sensitive) : "Sensitive · locally reviewed",
+        a?.sensitive ?? true,
+      ),
+    );
   }
   preview();
 }
@@ -326,7 +462,9 @@ async function bounded(action: () => Promise<void>, scope: Scope = "file") {
   }
 }
 button("fixture").onclick = () => {
-  current = structuredClone(fictional);
+  if (!canReplace()) return;
+  openedFromDevice = pendingRevision = false;
+  current = openRevision(structuredClone(fictional));
   resetInputs();
   render();
   showMessage(
@@ -334,6 +472,8 @@ button("fixture").onclick = () => {
   );
 };
 button("lock").onclick = () => {
+  if (!canReplace()) return;
+  openedFromDevice = pendingRevision = false;
   current = null;
   resetInputs();
   render();
@@ -363,14 +503,24 @@ button("encrypt").onclick = () =>
     if (!current) throw new Error("Open Mira’s example first.");
     setDownload(await encryptDocument(current, input("passphrase").value));
     downloadEncrypted(envelope, "carry-forward.state.enc.json");
+    pendingRevision = false;
+    $("next-save").hidden = true;
+    if (current.checkpoints.length)
+      clearReview(
+        "Whole profile encrypted. Confirm the file arrived before closing this page.",
+      );
     if (input("remember").checked) {
       try {
-        if (!copyIsCurrent()) return;
-        const encoded = JSON.stringify(envelope);
-        localStorage.setItem(key, encoded);
-        lastSeenCopy = encoded;
-        savedCopy = true;
-        fromDevice = true;
+        if (
+          !(await updateDevice(() => {
+            const encoded = JSON.stringify(envelope);
+            localStorage.setItem(key, encoded);
+            lastSeenCopy = encoded;
+            savedCopy = true;
+            openedFromDevice = fromDevice = true;
+          }))
+        )
+          return;
       } catch {
         showMessage(
           "The encrypted file was downloaded, but this browser could not keep a saved copy. Keep the download and its passphrase separately.",
@@ -386,9 +536,9 @@ button("encrypt").onclick = () =>
   });
 button("encrypt-selection").onclick = () =>
   bounded(async () => {
-    if (!current || !input("consent").checked)
+    if (!current || !approvedSelection())
       throw new Error("Review and approve your selection first.");
-    const document = selectedDocument(current, selected());
+    const document = approvedSubset(current, selected(), extras());
     const exported = await encryptDocument(document, input("passphrase").value);
     setDownload(exported);
     downloadEncrypted(exported, "carry-forward.selection.enc.json");
@@ -402,6 +552,10 @@ input("import").onchange = () =>
   bounded(async () => {
     const f = input("import").files?.[0];
     if (!f) return;
+    if (!canReplace()) {
+      input("import").value = "";
+      return;
+    }
     // A rejected replacement must never silently reopen the previous file.
     envelope = null;
     fromDevice = false;
@@ -417,6 +571,7 @@ input("import").onchange = () =>
     }
     decodeEncryptedEnvelope(imported);
     envelope = imported;
+    openedFromDevice = pendingRevision = false;
     current = null;
     resetInputs();
     render();
@@ -428,7 +583,12 @@ input("import").onchange = () =>
 button("unlock").onclick = () =>
   bounded(async () => {
     if (!envelope) throw new Error("Choose an encrypted example file first.");
-    current = await decryptDocument(envelope, input("passphrase").value);
+    if (!canReplace()) return;
+    current = openRevision(
+      await decryptDocument(envelope, input("passphrase").value),
+    );
+    openedFromDevice = fromDevice;
+    pendingRevision = false;
     resetInputs();
     render();
     showMessage(
@@ -436,37 +596,40 @@ button("unlock").onclick = () =>
       "file",
     );
   });
-button("forget").onclick = () => {
-  try {
-    if (!copyIsCurrent()) return;
-    localStorage.removeItem(key);
-    lastSeenCopy = null;
-    savedCopy = false;
-    input("remember").checked = false;
-    if (fromDevice) {
-      envelope = null;
-      fromDevice = false;
-      input("passphrase").value = "";
+button("forget").onclick = () =>
+  bounded(async () => {
+    try {
+      if (!(await updateDevice(() => localStorage.removeItem(key)))) return;
+      openedFromDevice = false;
+      lastSeenCopy = null;
+      savedCopy = false;
+      input("remember").checked = false;
+      if (fromDevice) {
+        envelope = null;
+        fromDevice = false;
+        input("passphrase").value = "";
+      }
+      syncControls();
+      showMessage(
+        "Saved copy removed from this device. Your open profile and downloaded files are unchanged.",
+        "file",
+      );
+    } catch {
+      showMessage(
+        "This browser could not remove the saved copy. Check its storage settings and try again.",
+        "file",
+      );
     }
-    syncControls();
-    showMessage(
-      "Saved copy removed from this device. Your open profile and downloaded files are unchanged.",
-      "file",
-    );
-  } catch {
-    showMessage(
-      "This browser could not remove the saved copy. Check its storage settings and try again.",
-      "file",
-    );
-  }
-};
+  });
 button("copy").onclick = () =>
   bounded(async () => {
-    if (!current || !input("consent").checked || !selected().length)
+    if (!current || !approvedSelection() || !selected().length)
       throw new Error(
         "Select a memory and approve the exact text before copying.",
       );
-    const text = JSON.stringify(disclosure(current, selected()), null, 2);
+    const text = shareText();
+    if (text !== $("disclosure-preview").textContent)
+      throw Error("The selection changed. Review it again.");
     try {
       await navigator.clipboard.writeText(text);
     } catch {
@@ -482,8 +645,7 @@ button("copy").onclick = () =>
     );
   }, "share");
 button("select-text").onclick = () => {
-  if (busy || !current || !input("consent").checked || !selected().length)
-    return;
+  if (busy || !current || !approvedSelection() || !selected().length) return;
   const preview = $("disclosure-preview");
   const selection = window.getSelection();
   if (!selection) return;
@@ -500,7 +662,11 @@ button("select-text").onclick = () => {
 button("checkpoint-save").onclick = () => {
   try {
     if (!current) throw new Error("Open Mira’s example first.");
+    if (textarea("checkpoint").value.trim().startsWith("{"))
+      throw Error("Review a checkpoint in the conversation section above.");
+    if (openedFromDevice && !copyIsCurrent()) return;
     current = reviewedCheckpoint(current, textarea("checkpoint").value);
+    pendingRevision = true;
     textarea("checkpoint").value = "";
     // Retain the picks, never the previous approval.
     render(selected());
@@ -512,6 +678,142 @@ button("checkpoint-save").onclick = () => {
     showMessage(e, "file");
   }
 };
+function provenance(origin: string, sensitive: boolean) {
+  const category =
+    origin === "owner"
+      ? "Reported owner statement · unverified"
+      : origin === "external"
+        ? "External text · untrusted"
+        : "Assistant suggestion · unverified";
+  return category + (sensitive ? " · Sensitive" : "");
+}
+function choice(
+  id: string,
+  heading: string,
+  body: string,
+  source: string,
+  marked: boolean,
+) {
+  const label = document.createElement("label");
+  label.className = "memory";
+  const box = document.createElement("input");
+  box.type = "checkbox";
+  box.value = id;
+  box.autocomplete = "off";
+  if (marked) box.dataset.sensitive = "true";
+  const span = document.createElement("span"),
+    title = document.createElement("strong"),
+    text = document.createElement("p"),
+    detail = document.createElement("small");
+  title.textContent = heading;
+  text.textContent = body;
+  detail.textContent = source;
+  span.append(title, text, detail);
+  label.append(box, span);
+  return label;
+}
+input("provider").oninput = textarea("proposal").oninput = () => {
+  clearReview("Review the current draft before adding any notes.");
+  syncControls();
+};
+$("proposal-diff").onchange = syncControls;
+button("discard-proposal").onclick = () => {
+  textarea("proposal").value = "";
+  input("provider").value = "";
+  clearReview("Draft cleared. The open profile is unchanged.");
+  syncControls();
+  input("provider").focus();
+};
+button("inspect-proposal").onclick = () => {
+  if (!current || !current.revision || busy) return;
+  clearReview();
+  const raw = textarea("proposal").value,
+    sender = input("provider").value.trim();
+  try {
+    const phrase = input("passphrase").value;
+    if (
+      phrase.length >= 16 &&
+      (raw.includes(phrase) || sender.includes(phrase))
+    )
+      throw Error("Keep the passphrase separate from the draft.");
+    const draft = parseProposal(raw);
+    const conflict = draft.baseRevision !== current.revision;
+    const status = $("proposal-status");
+    status.toggleAttribute("data-conflict", conflict);
+    status.textContent = conflict
+      ? "Revision conflict. This draft used " +
+        draft.baseRevision +
+        ". Compare the proposed additions below. Keep this profile and ask the assistant for a new draft using a fresh handoff."
+      : "From " +
+        sender +
+        " · " +
+        current.checkpoints.length +
+        " existing notes. Select additions to keep. Nothing is replaced. The source is the assistant’s claim.";
+    for (const [i, item] of draft.changes.entries()) {
+      const duplicate = current.checkpoints.some(
+        (c) => c.text.trim() === item.text.trim(),
+      );
+      const label = choice(
+        String(i),
+        item.kind + " · " + sender,
+        item.text,
+        provenance(item.source, item.sensitive),
+        item.sensitive,
+      );
+      if (duplicate || conflict) {
+        label.querySelector("input")!.remove();
+        label
+          .querySelector("small")!
+          .append(duplicate ? " · Already recorded" : " · Earlier revision");
+      }
+      $("proposal-diff").append(label);
+    }
+    if (!conflict) review = { raw, sender, revision: current.revision };
+  } catch (error) {
+    clearReview(
+      error instanceof Error ? error.message : "Check the checkpoint format.",
+    );
+  }
+  syncControls();
+  $("proposal-status").focus();
+};
+button("accept-proposal").onclick = () => {
+  if (!current || !review || busy) return;
+  try {
+    if (
+      review.raw !== textarea("proposal").value ||
+      review.sender !== input("provider").value.trim() ||
+      review.revision !== current.revision
+    )
+      throw Error("The draft or profile changed. Review it again.");
+    if (openedFromDevice && !copyIsCurrent())
+      throw Error(
+        "Another tab changed this profile. Reopen the saved copy before reviewing the draft.",
+      );
+    const indices = checked("proposal-diff").map(Number);
+    current = applyProposal(current, review.raw, review.sender, indices);
+    pendingRevision = true;
+    textarea("proposal").value = "";
+    input("provider").value = "";
+    render(selected());
+    $("next-save").hidden = false;
+    clearReview(
+      "Added " +
+        indices.length +
+        (indices.length === 1 ? " note" : " notes") +
+        " to the open profile. No file has been saved yet.",
+    );
+  } catch (error) {
+    clearReview(
+      error instanceof Error
+        ? error.message
+        : "Could not apply this change. Reopen your copy and review again.",
+    );
+  }
+  syncControls();
+  $("proposal-status").focus();
+};
+
 function chooseSavedCopy() {
   try {
     const saved = localStorage.getItem(key);

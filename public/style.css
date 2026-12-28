@@ -283,3 +283,15 @@ body > button.performance-open {position:static; display:block; margin:0 auto 24
   main button {border:1px solid ButtonText}
   main button:disabled {color:GrayText; border-color:GrayText}
 }
+
+#return [hidden],#choose-memories [hidden],#return[hidden]{display:none!important}
+#return .file-layout{align-items:start}
+#return :is(pre,textarea,#revision,#proposal-status,.memory),#checkpoints,#perspectives{overflow-wrap:anywhere;min-width:0}
+#return #proposal,#revision,#template{font: .9rem/1.5 ui-monospace,monospace}
+#return #proposal{min-height:11rem}
+#revision{font-variant-numeric:tabular-nums}
+#return .memory,#note-choices .memory,#perspectives .memory{border-top:1px solid var(--border);padding-block:1rem}
+.memory>span{min-width:0}
+#proposal-status:focus{outline:3px solid var(--focus);outline-offset:4px}
+#sensitive-warning,#proposal-status[data-conflict]{padding:1rem;border-left:3px solid var(--accent);background:var(--surface)}
+#note-choices{margin-block:1.5rem}

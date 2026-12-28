@@ -39,3 +39,13 @@ version. Keep the release checks and browser journey for publication. Never
 use a personal vault to reproduce an error.
 
 For the interface check, import `checkHandoff` from `scripts/check-handoff.mjs` and pass a fresh Playwright page already on the selected origin. Use a separate disposable context per viewport and close it after the check. It creates and removes its own fictional saved copy, reopens downloaded files, adds a fictional note and checks that the existing choices survive while approval resets.
+
+## Fictional checkpoint replay
+
+The clipboard payload is `carry.bootstrap/1`. Its return template uses `carry.checkpoint/1`, the exact base revision and one to eight changes. Each change has a kind (fact, decision, task or question), claimed source (owner, assistant or external), plain text up to 400 characters and a boolean sensitivity marker. The sender is entered locally. Reviewed additions preserve their submitted source, base revision and text. Nothing in a checkpoint can edit the profile, existing memories or perspectives.
+
+The parser rejects unknown fields, duplicate fields and changes, unsupported versions, links and common instruction or secret markers. Content checks cannot establish safety or truth. The app never executes a draft. Read every addition before approving it and recheck its sensitivity before sharing. Keep old files separate. Local saved-copy changes use a browser lock and compare the saved ciphertext with the last observed copy. Without browser locking, keep the downloaded file. Independent files have no global conflict detection.
+
+Use a fresh Playwright browser context for each replay, with a new page already on the app origin. Import `checkCheckpoint(page)` and `checkRevisionRace(page)` from `scripts/check-checkpoint.mjs`. The first exercise can run offline after page load. It rejects malformed, hostile and stale proposals, saves two selected notes, reopens the downloaded encrypted profile and resumes with one note. The second opens another tab in the same disposable context, saves a newer copy and checks that the stale tab cannot replace it after exporting a selection. Run the original `checkHandoff` separately for legacy recovery. These scripts simulate both assistants and do not prove provider support.
+
+The review on 28 December 2026 covered the exact disclosure, permissions, approval of individual additions and encrypted saving. Chromium at 320 and 1400 pixels and WebKit at 390 covered the synthetic workflow, keyboard selection, withheld items and stale revisions. Physical devices and independent security review remain outstanding.

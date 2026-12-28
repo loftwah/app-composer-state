@@ -160,7 +160,7 @@
       </section>
       <section id="choose-memories" class="work-section" aria-labelledby="choose-title">
         <h2 id="choose-title">Choose what to share.</h2>
-        <p>An assistant receives the memories you approve, plus Mira’s name, voice and boundaries.</p>
+        <p>Choose at least one memory. The handoff includes Mira’s name, voice, boundaries and revision. You can add her role, a perspective or a reviewed note.</p>
         <div class="selection-layout">
           <div>
             <div class="memory-heading">
@@ -173,7 +173,13 @@
               <p role="status" class="small" id="matches"></p>
             </div>
             <img id="empty-art" src="/brand/carry-forward-art-v4-480.webp" alt="" width="96" height="96" loading="lazy">
+            <label class="inline" id="identity-choice" hidden><input type="checkbox" id="include-identity" autocomplete="off"> Include Mira’s role and background</label>
             <div id="memories" class="memory-list"><p class="empty">Open Mira’s example above to choose from her memories.</p></div>
+            <div id="note-choices" hidden>
+              <h3>Resume from a reviewed note</h3>
+              <p class="small">Pick only what the next assistant needs. A recorded suggestion can still be wrong.</p>
+              <div id="checkpoints"></div>
+            </div>
             <details>
               <summary>See Mira’s workshop diagram</summary>
               <figure class="workshop-diagram">
@@ -191,13 +197,41 @@
             </div>
             <p id="selection-help" class="small">The exact text you approve appears here.</p>
             <pre id="disclosure-preview" tabindex="0" aria-label="Exact clipboard text">Your selection will appear here.</pre>
+            <p class="small">Pasting shares plain text with that service under its retention settings. Never paste a passphrase, access token or backup. Copying grants no tools or vault access.</p>
             <div class="vault-disclosure-actions">
+              <label class="inline" id="sensitive-warning" hidden><input id="sensitive-consent" type="checkbox" autocomplete="off"> I intend to share the selected sensitive items.</label>
               <label class="inline"><input id="consent" type="checkbox" disabled> I’ve reviewed this selection.</label>
-              <button id="copy" disabled>Copy selected memories</button>
+              <button id="copy" disabled>Copy reviewed handoff</button>
               <button type="button" id="select-text" class="secondary" aria-controls="disclosure-preview" aria-describedby="share-feedback" hidden>Select reviewed text</button>
             </div>
             <p class="small"><a href="#passphrase">Set a passphrase to download this selection</a>.</p>
             <p id="share-feedback" class="feedback small" tabindex="-1">The encrypted file and passphrase are never included.</p>
+          </div>
+        </div>
+      </section>
+      <section id="return" class="work-section" aria-labelledby="return-title" hidden>
+        <h2 id="return-title">What changed in the conversation?</h2>
+        <p>Ask the assistant for a checkpoint using the template in your handoff. Paste its JSON below. Review each addition before saving the whole profile.</p>
+        <details>
+          <summary>See the current return template</summary>
+          <p>Use up to eight entries of 400 characters each. Choose fact, decision, task or question. Mark the claimed source as owner, assistant or external. Flag sensitive content. Use only fictional material.</p>
+          <pre id="template" tabindex="0"></pre>
+        </details>
+        <div class="file-layout">
+          <div>
+            <label for="provider">Who drafted this?</label>
+            <input id="provider" type="text" maxlength="60" placeholder="Fictional assistant A" autocomplete="off">
+            <label for="proposal">Fictional checkpoint JSON</label>
+            <textarea id="proposal" rows="6" autocomplete="off" spellcheck="false" placeholder="Paste one JSON object"></textarea>
+            <div class="actions"><button id="inspect-proposal" disabled>Review changes</button><button id="discard-proposal" class="secondary">Clear draft</button></div>
+          </div>
+          <div class="restore-panel">
+            <h3>Review additions</h3>
+            <p class="small" id="revision"></p>
+            <p class="small" id="proposal-status" role="status" tabindex="-1"></p>
+            <div id="proposal-diff"></div>
+            <button id="accept-proposal" disabled>Add selected notes</button>
+            <p class="small" id="next-save" hidden><a href="#passphrase">Encrypt and download the whole profile</a> to keep this revision. After reopening, select the notes you want to share.</p>
           </div>
         </div>
       </section>
@@ -240,7 +274,7 @@
         <details class="checkpoint-details"><summary>Keep a note for next time</summary>
           <p class="small">Add an invented update to Mira’s profile. Notes are included when you download the whole profile.</p>
           <label for="checkpoint">Fictional update</label><textarea id="checkpoint" maxlength="2000" placeholder="For example: Mira will try larger captions in her museum exhibit." disabled></textarea>
-          <button id="checkpoint-save" class="secondary" disabled>Add this note</button><div id="checkpoints"></div>
+          <button id="checkpoint-save" class="secondary" disabled>Add this note</button>
         </details>
       </section>
       <section class="rules" aria-labelledby="how-title">

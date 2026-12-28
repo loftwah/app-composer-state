@@ -93,6 +93,9 @@ export async function checkHandoff(page) {
     selection.suggestedFilename(),
     "carry-forward.selection.enc.json",
   );
+  // The reviewed note is deliberately absent from the selection. Explicitly
+  // discard that in-memory change in this isolated recovery exercise.
+  page.once("dialog", dialog=>dialog.accept());
   await q("lock").click();
   assert(await q("empty-art").isVisible());
   assert(await q("filter-tools").isHidden());
@@ -120,6 +123,7 @@ export async function checkHandoff(page) {
   assert.equal(await memories.count(), 4);
   await q("lock").click();
   await q("forget").click();
+  await page.waitForFunction(()=>!document.querySelector("#import").disabled);
   assert.equal(await q("passphrase").isDisabled(), true);
   await q("import").setInputFiles(await full.path());
   await reopen();

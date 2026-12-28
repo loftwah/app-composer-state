@@ -61,3 +61,15 @@ The committed `public/brand/launcher.js` and `launcher.css` follow Composer's ma
 Family typography and launcher refinement, reviewed 18 October 2026: headings use the selected self-hosted Latin Space Grotesk variable font; CSS and preload name the same versioned local asset. The Linkarooie launcher thumbnail uses the reviewed curator crop. Superseded assets remain available. Source and byte provenance: [`public/brand/family-assets-20261018.md`](public/brand/family-assets-20261018.md).
 
 Identity/sharing refinement, 18 October 2026: the app now serves dated optical PNG icons and purpose-first share cards derived from its existing illustration. All five launcher thumbnails are dated local copies. Prior immutable assets and owner configuration are retained; provenance and exact hashes are in `public/brand/identity-sharing-20261018.json`.
+
+## Continue Mira’s fictional project in another assistant
+
+1. Open Mira’s example. Choose the exhibit, design preference and open question. Add her background if the recipient needs her role. Leave the workshop diagram and other perspectives out.
+2. Read the exact JSON preview. Approve it, then copy the handoff. The service you paste into can read and retain that text. Never send a real record, passphrase, key, token or encrypted backup. The handoff provides no tool permissions or direct access to the profile.
+3. Ask the receiving assistant to explain Mira’s work, what remains undecided and one way to test it. Ask for a checkpoint in the included format. A proposed next step could compare a seated caption with quiet audio. The choice remains open.
+4. Enter the sender’s name and paste the JSON under **What changed in the conversation?** Choose **Review changes**. The sender’s source labels are claims. A reported owner statement still needs confirmation. An external quotation remains untrusted. Select only the additions worth keeping and choose **Add selected notes**.
+5. Encrypt and download the whole profile with a new fictional passphrase. Confirm that the download arrived. Close the profile, reopen the file and select the approved note alongside the memories needed for the next turn. Notes and perspectives start unchecked. A sensitive selection requires an additional confirmation.
+
+A second response drafted from the earlier revision opens for comparison only. Keep the current copy and ask for a fresh draft using its new handoff. Downloading a selection creates a separate revision. It cannot replace the whole profile as a checkpoint base. Files on separate devices can diverge. There is no shared server history, automatic merge or recovery service.
+
+The encrypted version 1 format accepts the older examples. The first time you open an older file without a revision, the browser assigns a new one. Save the whole file before continuing in another tab. The encrypted file stores the revision along with reviewed changes. Losing the passphrase still means losing access.
