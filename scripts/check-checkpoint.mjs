@@ -57,6 +57,8 @@ export async function checkCheckpoint(page, capture) {
       },
     ],
   };
+  assert(await q("provider").isHidden());
+  await page.locator("#return-tools > summary").click();
   await q("provider").fill("Example assistant B");
   for (const bad of [
     "{",

@@ -168,7 +168,7 @@
       </section>
       <section id="choose-memories" class="work-section" aria-labelledby="choose-title">
         <h2 id="choose-title" tabindex="-1">Choose what to share.</h2>
-        <p>Choose at least one memory. The handoff includes the owner’s name, voice, boundaries and revision. You can add her role, a perspective or a reviewed note.</p>
+        <p>Pick a memory. The owner’s name, voice, boundaries and revision go with it.</p>
         <div class="selection-layout">
           <div>
             <div class="memory-heading">
@@ -176,11 +176,11 @@
               <a href="#selection-count" id="review-picks" hidden>Review selection</a>
             </div>
             <div id="filter-tools" hidden>
-              <label for="filter">Find a memory</label>
-              <div class="filter-row"><input type="search" id="filter" autocomplete="off" maxlength="120" aria-controls="memories"><button id="show-all" class="secondary" disabled>Show all</button></div>
+              <div class="filter-row"><input type="search" id="filter" aria-label="Find a memory" placeholder="Find a memory" autocomplete="off" maxlength="120" aria-controls="memories"><button id="show-all" class="secondary" disabled>Show all</button></div>
               <p role="status" class="small" id="matches"></p>
             </div>
             <img id="empty-art" src="/brand/carry-forward-art-v4-480.webp" alt="" width="96" height="96" loading="lazy">
+            <div id="memories" class="memory-list"><p class="empty">Open Mira’s example above to choose from her memories.</p></div>
             <label class="inline" id="identity-choice" hidden><input type="checkbox" id="include-identity" autocomplete="off"> Include the owner’s role and background</label>
             <details id="correction" class="folio" hidden>
               <summary>Correct a memory</summary>
@@ -189,7 +189,6 @@
               <p class="small">Keep the original on a private page. A correction starts a new revision and clears sharing approval. Enter invented facts only.</p>
               <button id="apply-edit" disabled>Keep correction</button><p id="edit-status" role="status"></p>
             </details>
-            <div id="memories" class="memory-list"><p class="empty">Open Mira’s example above to choose from her memories.</p></div>
             <div id="note-choices" hidden>
               <h3>Resume from a reviewed note</h3>
               <p class="small">Pick only what the next assistant needs. A recorded suggestion can still be wrong.</p>
@@ -225,7 +224,8 @@
         </div>
       </section>
       <section id="return" class="work-section" aria-labelledby="return-title" hidden>
-        <h2 id="return-title">What changed in the conversation?</h2>
+        <details id="return-tools">
+          <summary id="return-title">Review a checkpoint from an assistant</summary>
         <p>Ask the assistant for a checkpoint using the template in your handoff. Paste its JSON below. Review each addition before saving the whole profile.</p>
         <details>
           <summary>See the current return template</summary>
@@ -249,6 +249,7 @@
             <p class="small" id="next-save" hidden><a href="#passphrase">Encrypt and download the whole profile</a> to keep this revision. After reopening, select the notes you want to share.</p>
           </div>
         </div>
+        </details>
       </section>
       <section id="save-file" class="work-section" aria-labelledby="save-title">
         <h2 id="save-title">Save it. Reopen it here.</h2>

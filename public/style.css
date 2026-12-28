@@ -313,3 +313,8 @@ body > button.performance-open {position:static; display:block; margin:0 auto 24
 #transfer-result,#generated {overflow-wrap:anywhere}
 #private-list p {padding:10px 0;border-bottom:1px solid var(--control);margin:0}
 #memories:has(.memory:nth-child(8)){max-height:min(75vh,44rem);overflow:auto;padding:6px}
+
+#choose-memories .memory-heading h3 { margin-top: 0; }
+#choose-memories .filter-row { margin: 8px 0; }
+#choose-memories .filter-row input { margin: 0; }
+#return-tools > summary { min-height: 44px; font-weight: 700; align-content: center; }
