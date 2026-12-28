@@ -178,10 +178,12 @@ export async function checkRevisionRace(page) {
     await other.check("#consent");
     await save(other, "encrypt-selection");
     const proposal = JSON.parse(await other.locator("#template").textContent());
+    await other.locator("#return-tools > summary").click();
     await other.fill("#provider", "Example B");
     await other.fill("#proposal", JSON.stringify(proposal));
     await other.click("#inspect-proposal");
     await other.check("#proposal-diff input");
+    await page.locator("#return-tools > summary").click();
     await page.fill("#provider", "Example A");
     await page.fill("#proposal", JSON.stringify(proposal));
     await page.click("#inspect-proposal");
