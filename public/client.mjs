@@ -429,7 +429,7 @@ function render(retained = []) {
     $("identity").textContent = current
         ? current.profile.identity ||
             "This file contains a selection from the fictional profile."
-        : "Open the example to read Mira’s fictional memories.";
+        : "Opening the profile shares nothing.";
     if (!current) {
         const empty = document.createElement("p");
         empty.className = "empty";
@@ -503,6 +503,9 @@ function example(profile) {
     $("file-feedback").textContent = "";
     showMessage(profile.profile.name +
         "’s example is open. Choose a memory below. Nothing has been shared.");
+    const heading = $("choose-title");
+    heading.focus({ preventScroll: true });
+    heading.scrollIntoView({ block: "start" });
 }
 button("fixture").onclick = () => example(openRevision(structuredClone(fictional)));
 button("long-example").onclick = () => example(yearbook());
