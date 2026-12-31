@@ -1,6 +1,6 @@
 # Engineering baseline
 
-Use a supported Node version from `package.json` and pnpm 12.21.0. Install with `pnpm install --frozen-lockfile`. The pinned cf 1.1.0 CLI selects Wrangler 4.173.1 for bundling. The reviewed esbuild and workerd build policy stays in `pnpm-workspace.yaml`.
+Use a supported Node version from `package.json` and pnpm 12.31.0. Install with `pnpm install --frozen-lockfile`. The pinned cf 1.4.0 CLI selects Wrangler 4.177.0 for bundling. The reviewed esbuild and workerd build policy stays in `pnpm-workspace.yaml`.
 
 | Command | Verifies or does |
 | --- | --- |
