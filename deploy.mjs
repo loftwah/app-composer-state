@@ -5,12 +5,14 @@ import { lstatSync, readFileSync, realpathSync } from "node:fs";
 import { resolve } from "node:path";
 import {
   COMPOSER_LIMIT_MS,
-  createGitHubAdapter,
+  timingReporter,
   createReleaseRun,
 } from "./scripts/lib/release-timing.mjs";
 
 const REPO = "loftwah/app-composer-state";
 const TARGET = "https://ai.loftwah.com";
+const issueToken = process.env.STATE_ISSUES_TOKEN;
+delete process.env.STATE_ISSUES_TOKEN;
 const git = (args) => execFileSync("git", args, { encoding: "utf8" }).trim();
 
 function run(command, args, env = process.env) {
@@ -91,7 +93,7 @@ unchanged();
 // changes the guard, candidate SHA, upload argv or live verification below.
 let github = null;
 try {
-  github = createGitHubAdapter({ repo: REPO });
+  github = timingReporter({ repo: REPO, token: issueToken });
 } catch (error) {
   console.error(
     "Delivery SLA reporting is unavailable; a redacted pending event will be queued. " +
@@ -187,7 +189,7 @@ try {
   });
   console.log("Verified live state " + sha);
   console.log(
-    `release ${receipt.status}: ${(receipt.totalMs / 1000).toFixed(1)}s ` +
+    `first edit to live ${receipt.notes.firstEditStatus}, guard ${receipt.status}: ${(receipt.totalMs / 1000).toFixed(1)}s ` +
       `(target ${(receipt.targetMs / 1000).toFixed(0)}s, limit ${(receipt.limitMs / 1000).toFixed(0)}s)` +
       ` run ${receipt.runId}`,
   );

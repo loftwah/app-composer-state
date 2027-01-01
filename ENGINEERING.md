@@ -16,6 +16,8 @@ Use a supported Node version from `package.json` and pnpm 12.31.0. Install with 
 
 Set `STATE_FIRST_EDIT_AT` to the first edit in UTC and carry it through retries. The 120 seconds include checking the changed workflow live.
 
+Use a repository-only Issues writer in `STATE_ISSUES_TOKEN` for comments on [#31](https://github.com/loftwah/app-composer-state/issues/31). The reporter checks the run ID before retrying and leaves failed alerts pending. It cannot open an issue or use the release login.
+
 Deployment captures the reviewed SHA, tracked source tree and both `cloudflare.config.ts` and `wrangler.config.ts` before quality/build checks. Immediately before upload it rechecks main/HEAD/origin-main, the origin URL, clean status, configuration bytes and every tracked file's actual bytes/type, including edits hidden by assume-unchanged or skip-worktree. The release passes its candidate through `STATE_BUILD_SHA` at build time. Local builds default to `local`. The release confirms that the bundle contains the reviewed SHA before uploading the same prebuilt output with provisioning disabled. Release regressions run the real deploy script and Git against fictional fixtures with a failing upload sentinel; they never upload or contact a provider.
 
 `pnpm generate-types` produces `.cloudflare/types/index.d.ts` from the Worker configuration. Both the type check and source generation refresh it. Worker compilation uses Workers globals. Browser compilation uses DOM globals in `tsconfig.browser.json`.

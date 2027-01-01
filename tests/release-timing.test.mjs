@@ -7,6 +7,7 @@ import {
   LIMIT_MS,
   assertReceipt,
   classifyDuration,
+  timingReporter,
   createReleaseRun,
   createGitHubAdapter,
   findStuckRuns,
@@ -537,7 +538,7 @@ test("a first-edit alert needs a verified exact live revision", async (t) => {
   const noLive = firstEditRun(dir, noLiveClock, noLiveGithub, { firstEditToLiveMs: 320_000 }).run;
   await noLive.stage("live verification", async () => noLiveClock.advance(1_000));
   const unverified = await noLive.finish({ status: "passed" });
-  assert.equal(unverified.status, "passed");
+  assert.equal(unverified.status, "unverified");
   assert.equal(noLiveGithub.issues.length, 0);
   assert.ok(!("firstEditToLiveIdentityMs" in unverified.notes));
 });
@@ -749,4 +750,61 @@ test("a fast guard cannot hide a two-minute wait for the live build", async t =>
   assert.equal(receipt.notes.firstEditToGuardStartMs, 119_000);
   assert.equal(receipt.notes.firstEditToLiveIdentityMs, 120_000);
   assert.match(github.issues[0].title, /120s/);
+});
+
+test("first edit and guard outcomes stay distinct on the two-minute path", async (t) => {
+  for (const span of [null, 119_999, 120_000, 120_001]) {
+    const clock = fakeClock();
+    const run = runFor(ownedDir(t), clock, fakeGitHub(), {
+      limitMs: 120_000, targetMs: 120_000,
+      wallClock: () => FE_GUARD_START,
+      firstEditAt: span && new Date(+FE_GUARD_START - span + 1000).toISOString(),
+    });
+    clock.advance(1000);
+    const result = await run.finish({ liveRevision: SHA });
+    assert.equal(result.status, "passed");
+    assert.equal(result.notes.firstEditStatus, span === null
+      ? "measurement-unavailable" : span < 120_000 ? "passed" : "over-budget");
+    assert.equal(result.notes.firstEditToGuardStartMs, span ? span - 1000 : undefined);
+  }
+});
+
+test("the release can only append to this timing issue and retry a lost reply", async (t) => {
+  const repo = "loftwah/app-composer-state";
+  const token = "fictional-writer";
+  assert.equal(timingReporter({ repo }), null);
+  assert.equal(timingReporter({ repo: "other/fork", token }), null);
+  let writes = 0;
+  let saved = "";
+  const github = timingReporter({ repo, token, exec(command, args, options) {
+    assert.equal(command, "gh");
+    assert.deepEqual(options.env, { PATH: process.env.PATH, GH_TOKEN: token, GH_PROMPT_DISABLED: "1" });
+    if (args[0] === "api") {
+      assert.equal(args[1], "repos/" + repo + "/issues/31/comments");
+      return saved && args.at(-1).includes(saved.split("\n")[0]) ? "123" : "";
+    }
+    assert.deepEqual(args, ["--repo", repo, "issue", "comment", "31", "--body-file", "-"]);
+    saved = options.input;
+    writes++;
+    if (writes === 1) throw new Error("lost response");
+    return "posted";
+  }});
+  await assert.rejects(github.comment(999, "wrong issue"), /Unexpected timing/);
+  await assert.rejects(github.comment(31, "other project"), /Missing release/);
+  const dir = ownedDir(t);
+  const clock = fakeClock();
+  const run = runFor(dir, clock, github, { repo, limitMs: 120_000, targetMs: 120_000 });
+  clock.advance(120_000);
+  const receipt = await run.finish({ liveRevision: SHA });
+  assert.equal(receipt.alert.state, "pending");
+  assert.equal(writes, 1);
+  assert.equal(JSON.stringify(receipt).includes(token), false);
+  const retry = await flushPendingAlerts({ pendingDir: join(dir, "timing", "pending"), github });
+  assert.equal(retry.flushed, 1);
+  assert.equal(writes, 1);
+  const recovery = runFor(dir, fakeClock(), github, { repo, limitMs: 120_000, targetMs: 120_000,
+    firstEditAt: "2026-11-15T23:59:59Z" });
+  await recovery.finish({ liveRevision: SHA });
+  assert.equal(writes, 2);
+  assert.match(saved, /^<!-- timing-event:recovery:/);
 });
