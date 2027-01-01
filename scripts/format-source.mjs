@@ -19,6 +19,7 @@ const files = [
   "scripts/format-source.mjs",
   "tsconfig.json",
   "tsconfig.browser.json",
+  "tsconfig.public.json",
   "package.json",
 ];
 let failed = false;

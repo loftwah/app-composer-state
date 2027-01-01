@@ -8,7 +8,11 @@ const mode = process.argv[2];
 if (!["--check", "--write", "--lint"].includes(mode))
   throw Error("Use --check, --write or --lint.");
 let emitted = 0;
-for (const name of ["tsconfig.json", "tsconfig.browser.json"]) {
+for (const name of [
+  "tsconfig.json",
+  "tsconfig.browser.json",
+  "tsconfig.public.json",
+]) {
   const config = ts.readConfigFile(resolve(root, name), ts.sys.readFile);
   if (config.error)
     throw Error(
